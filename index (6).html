@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fbf9fc">
+<title>Group project fund</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbf9fc;--panel:#f2edf5;--field:#fff;--line:#e5dcea;--line2:#c8bad2;--ink:#1f1424;--mute:#65536f;--rose:#c4284f;--lilac:#6a4cc2;--ok:#1d7a4a;--dark:#fff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:500;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{background:var(--field);border:1px solid var(--line2);border-radius:8px;min-height:44px;padding:8px 12px;font-size:16px;width:100%}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line2);background:transparent}
+.btn:hover{border-color:var(--mute)}
+.pri{background:var(--lilac);border-color:var(--lilac);color:var(--dark);font-weight:500}
+.spend{background:var(--rose);border-color:var(--rose);color:var(--dark);font-weight:500}
+.mute{color:var(--mute)}.inc{color:var(--lilac)}.exp{color:var(--rose)}
+.err{color:var(--rose);font-size:14px;margin:0;min-height:1em}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px,env(safe-area-inset-left,0px))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
+header.top h1{font-size:22px;margin-right:auto;overflow-wrap:anywhere}
+#ro{margin:0;padding:10px max(4vw,16px);background:var(--panel);color:var(--mute);font-size:14px}
+#setp{background:var(--panel);border-bottom:1px solid var(--line)}
+#setp .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 16px;padding-block:18px;align-items:end}
+#setp label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)!important}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--lilac)}
+</style>
+<header class="top">
+  <h1 id="pname">Group project fund</h1>
+  <span id="who" class="mute" style="font-size:14px" hidden></span>
+  <button id="loginBtn" class="btn" type="button">Treasurer login</button>
+  <button id="setBtn" class="btn" type="button" aria-expanded="false" aria-controls="setp">Settings</button>
+  <button id="copy" class="btn" type="button">Copy as CSV</button>
+</header>
+<section id="setp" hidden>
+  <div class="wrap">
+    <label>Project name<input id="sname" maxlength="50" placeholder="Group project fund"></label>
+    <label>Amount each member should give<input id="sshare" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 2000"></label>
+    <label>GCash account name (members see this)<input id="gname" maxlength="60" placeholder="e.g. Jorge L."></label>
+    <label>GCash number<input id="gnum" inputmode="tel" maxlength="20" placeholder="09XX XXX XXXX"></label>
+    <label>GCash QR code (optional)<input id="gqr" type="file" accept="image/*"></label>
+    <div id="gqrprev" hidden><img id="gqrimg" alt="Your GCash QR code"><button type="button" class="btn" id="gqrrm">Remove QR</button></div>
+    <div><button id="ssave" class="btn pri" type="button">Save settings</button></div>
+  </div>
+</section>
+<p id="ro" hidden></p>
+<section id="loginp" hidden style="background:var(--panel);border-bottom:1px solid var(--line)">
+  <form class="wrap" id="lform" novalidate style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 16px;padding-block:18px;align-items:end">
+    <label style="display:grid;gap:4px;font-size:14px;color:var(--mute)">Email<input id="lemail" type="email" autocomplete="username"></label>
+    <label style="display:grid;gap:4px;font-size:14px;color:var(--mute)">Password<input id="lpass" type="password" autocomplete="current-password"></label>
+    <div style="display:flex;gap:8px"><button class="btn pri" type="submit" id="lok" style="flex:1">Log in</button><button class="btn" type="button" id="lcancel">Cancel</button></div>
+    <p class="err" id="lerr" role="alert" style="grid-column:1/-1"></p>
+  </form>
+</section>
+<section id="importp" class="wrap" hidden style="padding-top:18px">
+  <div class="card panel" style="margin:0">
+    <h3>Bring over your fund from the Claude app?</h3>
+    <p class="mute" style="margin:0 0 12px">4 members (₱3,500 given), 1 purchase (flywood ₱450) and ₱2,000 per member. This shows only while the website is empty.</p>
+    <div class="acts"><button class="btn pri" type="button" id="impok">Import</button><button class="btn" type="button" id="impno">Not now</button></div>
+  </div>
+</section>
+
+<style>
+.hero{display:grid;gap:20px 40px;padding-block:28px 24px}
+.hero .lbl{margin:0;color:var(--mute);font-size:15px}
+.big{font-weight:300;font-size:clamp(44px,7vw,80px);line-height:1.05;letter-spacing:-.02em;margin:2px 0 6px;white-space:nowrap;overflow:hidden}
+#sub{margin:0}
+.each{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--panel)}
+.each span{color:var(--mute);font-size:14px}
+.each b{font-family:"Inter Tight",Inter,sans-serif;font-weight:400;font-size:24px;margin-right:auto}
+.each button{min-height:40px;padding:4px 14px;border-radius:8px;border:1px solid var(--line2);background:transparent}
+.track{display:flex;height:28px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--line) 0 6px,transparent 6px 12px);border:1px solid var(--line2)}
+.track i{display:block;height:100%}
+#bSpent{background:var(--rose)}#bHand{background:var(--lilac)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.stats div{border-top:4px solid var(--line2);padding-top:8px}
+.stats .s1{border-color:var(--lilac)}.stats .s2{border-color:var(--rose)}
+.stats span{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.stats b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-weight:400;font-size:clamp(19px,2.6vw,26px);white-space:nowrap}
+#paidcount{margin:14px 0 0;color:var(--mute);font-size:14px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;padding-block:40px 32px}}
+</style>
+<section class="hero wrap" aria-label="Summary">
+  <div>
+    <p class="lbl">Money on hand</p>
+    <p class="big" id="hand">₱0.00</p>
+    <p id="sub" class="mute">Add members and their payments to start.</p>
+    <div class="each"><span>Each member gives</span><b id="eachAmt">Not set</b><button type="button" id="eachBtn">Change</button></div>
+  </div>
+  <div>
+    <div class="track" role="img" id="track" aria-label="Collected money split into spent and on hand, with the part not yet collected"><i id="bSpent"></i><i id="bHand"></i></div>
+    <div class="stats">
+      <div class="s1"><span>Collected</span><b id="tCol">₱0.00</b><span id="tExp"></span></div>
+      <div class="s2"><span>Spent</span><b id="tSpent">₱0.00</b><span id="tItems"></span></div>
+      <div class="s3"><span>Not yet collected</span><b id="tDue">₱0.00</b><span id="tDueN"></span></div>
+    </div>
+    <p id="paidcount"></p>
+  </div>
+</section>
+
+<style>
+.tabbar{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-block:10px}
+.tabs button{flex:1 0 auto;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line2);background:transparent;font-size:15px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--dark);border-color:var(--ink);font-weight:500}
+.tabs small{font-size:13px;opacity:.75;margin-left:6px}
+@media(max-width:600px){.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tabs button{padding:6px 8px;font-size:14px}.tabs small{margin-left:4px}}
+.xs{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:14px 16px;border-radius:12px;background:var(--panel);margin-bottom:6px}
+.xs span{color:var(--mute);font-size:14px}
+.xs b{font-family:"Inter Tight",Inter,sans-serif;font-weight:400;font-size:30px;margin-right:auto;white-space:nowrap}
+.xs .why{flex-basis:100%;font-size:13px}
+.pos{color:var(--ok)}
+#rprev{font-size:15px;margin:6px 0 0;color:var(--mute)}
+.fund{border:1px solid var(--line);border-radius:12px;background:var(--field);margin-top:12px}
+.fund>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 16px}
+.fund>summary::-webkit-details-marker{display:none}
+.fund>summary .nm::before{content:'\25B8  ';color:var(--mute)}.fund[open]>summary .nm::before{content:'\25BE  '}
+.fb{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.fb h4{font-size:15px;margin:18px 0 0;color:var(--mute);font-weight:500}
+.fb .fa{margin-top:14px}
+.pill{display:inline-block;font-size:12px;line-height:18px;padding:0 8px;border-radius:9px;border:1px solid var(--line2);color:var(--ink);margin-left:6px}
+.mh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute);margin:4px 0 6px}
+.btn.sm{min-height:38px;padding:2px 12px;font-size:14px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.fg .mrow label{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);grid-column:auto}
+.mrow input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--lilac)}
+.mrow .meta{text-align:right}
+.hint{font-size:13px;color:var(--mute);margin:-4px 0 0}
+.ia button.g,.btn.g{background:#005ce6;border-color:#005ce6;color:#fff;font-weight:500}
+.ia button.g:hover{color:#fff}
+.wait{color:#8a5300;font-size:13px;margin-top:4px}
+.grp{display:flex;justify-content:space-between;gap:12px;font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:500;color:var(--ink);margin:22px 0 0;padding-bottom:6px;border-bottom:2px solid var(--line2)}
+.grp span:last-child{color:var(--mute);font-weight:400;font-size:14px}
+#mlist>.grp:first-child{margin-top:4px}
+.grpe{margin:10px 0 0;font-size:14px}
+.gread{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:12px;border:1px dashed var(--line2);border-radius:12px}
+.gread p{margin:0;flex:1 1 200px;font-size:14px}
+.gread .ok{color:var(--ok)}.gread .warn{color:#8a5300}
+@media(max-width:600px){.tabs button:last-child:nth-child(odd){grid-column:1/-1}}
+.tag{display:inline-block;font-size:12px;line-height:18px;padding:0 8px;border-radius:9px;margin-left:6px;font-weight:500}
+.tag.late{background:#fde3e8;color:var(--rose)}
+.rp{display:flex;align-items:center;gap:8px;margin-top:4px}
+.rp .meta{flex:1}
+.rp button{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--mute)}
+#gqrprev{display:flex;align-items:center;gap:10px}
+#gqrprev img{width:88px;height:88px;object-fit:contain;background:#fff;border:1px solid var(--line2);border-radius:8px}
+#claimsp{padding-top:18px}
+#claimsp .panel{border-color:#005ce6;margin:0}
+#gpay{position:fixed;inset:0;z-index:8;background:rgba(31,20,36,.5);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+@media(min-width:600px){#gpay{align-items:center}}
+.gbox{background:var(--bg);border-radius:16px;width:100%;max-width:520px;max-height:calc(100% - 8px);overflow:auto;padding:16px 18px 18px;box-shadow:0 10px 40px rgba(31,20,36,.3)}
+.gtop{display:flex;align-items:center;gap:10px;margin-bottom:4px}.gtop h3{font-size:20px;margin-right:auto}
+.gamt{font-family:"Inter Tight",Inter,sans-serif;font-size:40px;font-weight:400;margin:0;line-height:1.1}
+.gacct{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:14px 0;padding:12px;border-radius:12px;background:var(--panel)}
+.gacct img{width:170px;height:170px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--line2)}
+.gnum{font-family:"Inter Tight",Inter,sans-serif;font-size:22px;letter-spacing:.02em}
+.gacct .ia{grid-column:auto}
+.ia a.lnk{display:inline-flex;align-items:center;min-height:38px;padding:2px 12px;border-radius:8px;border:1px solid var(--line2);font-size:14px;color:var(--ink);text-decoration:none}
+.gsteps{margin:0 0 12px;padding-left:20px;font-size:14px;color:var(--mute)}.gsteps li{margin-bottom:4px}.gsteps b{color:var(--ink);font-weight:500}
+.main{padding-block:18px 72px}
+.addbtn{min-height:40px;padding:4px 14px;border-radius:8px;border:1px solid var(--lilac);background:transparent;color:var(--lilac);font-weight:500}
+.addbtn.r{border-color:var(--rose);color:var(--rose)}
+#bprev{display:flex;flex-wrap:wrap;gap:12px;align-items:center;grid-column:1/-1}
+#bprev img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line2);background:#fff}
+.ia button.rcpt{border-color:var(--line2);color:var(--ink)}
+#viewer{position:fixed;inset:0;z-index:9;background:rgba(10,5,12,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+#viewer img{max-width:100%;max-height:calc(100% - 96px);object-fit:contain;border-radius:8px;background:#fff}
+#viewer p{margin:0;color:#eee6f2;text-align:center}
+.card{background:var(--panel);border-radius:14px;padding:18px;margin-bottom:14px}
+.sh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:12px}
+.sh h2{font-size:24px;margin-right:auto}
+.sh span{color:var(--mute);font-size:14px}
+.fg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.fg label{display:grid;gap:4px;font-size:14px;color:var(--mute);grid-column:span 3}
+.fg .c2{grid-column:span 2}.fg .c4{grid-column:span 4}.fg .w{grid-column:1/-1}
+@media(max-width:520px){.fg label,.fg .c2,.fg .c4{grid-column:span 3}.fg .w,.fg .n{grid-column:1/-1}}
+.acts{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.acts .btn:first-child{flex:1}
+.panel{border:2px solid var(--lilac)}
+.panel.r{border-color:var(--rose)}
+.panel h3{font-size:18px;margin-bottom:10px;overflow-wrap:anywhere}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .no{font-family:"Inter Tight",Inter,sans-serif;color:var(--mute);font-size:18px;width:1.6em;text-align:right;align-self:start}
+.nm{font-weight:500;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.am{font-family:"Inter Tight",Inter,sans-serif;font-size:18px;text-align:right;white-space:nowrap}
+.row .st{font-size:13px;text-align:right;white-space:nowrap}
+.mbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.mbar i{display:block;height:100%;background:var(--lilac)}
+.ia{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap}
+.ia button{min-height:38px;padding:2px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--mute)}
+.ia button.p{background:var(--lilac);border-color:var(--lilac);color:var(--dark);font-weight:500}
+.ia button:hover{border-color:var(--line2);color:var(--ink)}.ia button.p:hover{color:var(--dark)}
+.day{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;padding-bottom:4px;border-bottom:1px solid var(--line2);font-size:14px;font-weight:500;color:var(--mute)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row2 .ia{grid-column:1/-1}
+.empty{padding:24px 0;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-family:"Inter Tight",Inter,sans-serif;font-weight:400;font-size:22px;margin-bottom:4px}
+h3.sub{font-size:18px;margin:28px 0 4px}
+#ptotal{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+<section id="claimsp" class="wrap" hidden>
+  <div class="card panel">
+    <h3 id="clh">GCash payments waiting for confirmation</h3>
+    <p class="meta" style="margin:-4px 0 6px">Check that each amount arrived in your GCash with the same reference number, then tap Confirm.</p>
+    <div id="clist"></div>
+  </div>
+</section>
+<div class="tabbar"><nav class="tabs wrap" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" id="tab-members" data-t="members" aria-controls="sec-members" aria-selected="true">Members<small id="tcM"></small></button>
+  <button type="button" role="tab" id="tab-given" data-t="given" aria-controls="sec-given" aria-selected="false">Money given<small id="tcG"></small></button>
+  <button type="button" role="tab" id="tab-purchases" data-t="purchases" aria-controls="sec-purchases" aria-selected="false">Purchases<small id="tcB"></small></button>
+  <button type="button" role="tab" id="tab-past" data-t="past" aria-controls="sec-past" aria-selected="false">Previous funds<small id="tcR"></small></button>
+  <button type="button" role="tab" id="tab-loans" data-t="loans" aria-controls="sec-loans" aria-selected="false">Borrowed<small id="tcL"></small></button>
+</nav></div>
+<div class="main wrap">
+  <section id="sec-members" role="tabpanel" aria-labelledby="tab-members">
+    <div class="sh"><h2 id="mh">Members</h2><span id="msum"></span><button type="button" class="addbtn" id="aopen" hidden>+ Add member</button></div>
+    <form class="card" id="aform" novalidate hidden>
+      <div class="fg">
+        <label class="c4 n">Full name (several at once: separate with commas)<input id="aname" maxlength="300" placeholder="e.g. Juan Dela Cruz"></label>
+        <label class="c2">Already given<input id="ashare" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+        <p class="err w" id="aerr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="submit" id="asave">Add member</button><button class="btn" type="button" id="acancel">Cancel</button></div>
+      </div>
+    </form>
+    <section class="card panel" id="pay" hidden aria-labelledby="payh">
+      <h3 id="payh">Payment</h3>
+      <div class="fg">
+        <label>Amount paid<input id="pamt" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
+        <label>Date<input id="pdate" type="date"></label>
+        <label>Payment method<select id="pmeth"><option>Cash</option><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Other</option></select></label>
+        <label>Note (optional)<input id="pnote" maxlength="80" placeholder="e.g. GCash reference no."></label>
+        <p class="err w" id="perr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="button" id="pok">Save payment</button><button class="btn" type="button" id="pcancel">Cancel</button></div>
+      </div>
+    </section>
+    <section class="card panel" id="medit" hidden aria-labelledby="meh">
+      <h3 id="meh">Edit member</h3>
+      <div class="fg">
+        <label class="w">Name<input id="ename" maxlength="40"></label>
+        <p class="err w" id="eerr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="button" id="eok">Save</button><button class="btn" type="button" id="ecancel">Cancel</button></div>
+      </div>
+    </section>
+    <div id="mlist"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section id="sec-given" role="tabpanel" aria-labelledby="tab-given" hidden>
+    <div class="sh"><h2>Money given</h2><span id="gsum"></span></div>
+    <div id="plog"></div>
+  </section>
+
+  <section id="sec-purchases" role="tabpanel" aria-labelledby="tab-purchases" hidden>
+    <div class="sh"><h2 id="bh">Purchases</h2><span id="bsum"></span><button type="button" class="addbtn r" id="bopen" hidden>+ Add purchase</button></div>
+    <form class="card" id="bform" novalidate hidden>
+      <div class="fg">
+        <label class="c4 n">What was bought<input id="bitem" maxlength="60" placeholder="e.g. Servo motor"></label>
+        <label class="c2">Qty<input id="bqty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
+        <label>Price each<input id="bprice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+        <label>Date bought<input id="bdate" type="date"></label>
+        <label>Bought by (optional)<select id="bwho"></select></label>
+        <label>Note (optional)<input id="bnote" maxlength="80" placeholder="e.g. store or receipt no."></label>
+        <label class="w">Receipt photo (optional)<input id="bphoto" type="file" accept="image/*"></label>
+        <div id="bprev" hidden><img id="bimg" alt="Receipt preview"><span class="meta" id="bpinfo"></span><button type="button" class="btn" id="bphrm">Remove photo</button></div>
+        <p class="w" id="ptotal"></p>
+        <p class="err w" id="berr" role="alert"></p>
+        <div class="acts"><button class="btn spend" type="submit" id="bsave">Add purchase</button><button class="btn" type="button" id="bcancel">Cancel</button></div>
+      </div>
+    </form>
+    <div id="blist"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section id="sec-past" role="tabpanel" aria-labelledby="tab-past" hidden>
+    <div class="sh"><h2>Previous funds</h2><span id="rsum"></span><button type="button" class="addbtn" id="ropen" hidden>+ Add previous fund</button></div>
+    <form class="card" id="rform" novalidate hidden>
+      <div class="fg">
+        <label class="c4 n">Fund name<input id="rname" maxlength="60" placeholder="e.g. Fund 1: proposal materials"></label>
+        <label class="c2">Date<input id="rdate" type="date"></label>
+        <label>Each member gives<input id="rshare" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 500"></label>
+        <label>Total spent<input id="rspent" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+        <p class="hint w" id="rhint">Fill in "Each member gives" to track who paid. Leave it empty to type only the total collected.</p>
+        <label class="w" id="rcolw">Total collected<input id="rcol" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+        <div class="w" id="rmemw" hidden>
+          <div class="mh"><span>Members in this fund, and how much each already paid</span><button type="button" class="btn sm" id="rall">All paid in full</button></div>
+          <div id="rmem"></div>
+        </div>
+        <label class="w">Note (optional)<input id="rnote" maxlength="120" placeholder="e.g. for printing the proposal"></label>
+        <p class="w" id="rprev"></p>
+        <p class="err w" id="rerr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="submit" id="rsave">Add previous fund</button><button class="btn" type="button" id="rcancel">Cancel</button></div>
+      </div>
+    </form>
+    <section class="card panel" id="ppay" hidden aria-labelledby="pph">
+      <h3 id="pph">Payment</h3>
+      <div class="fg">
+        <label>Amount paid<input id="ppamt" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
+        <label>Date<input id="ppdate" type="date"></label>
+        <label>Payment method<select id="ppmeth"><option>Cash</option><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Other</option></select></label>
+        <label>Note (optional)<input id="ppnote" maxlength="80" placeholder="e.g. GCash reference no."></label>
+        <p class="err w" id="pperr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="button" id="ppok">Save payment</button><button class="btn" type="button" id="ppcancel">Cancel</button></div>
+      </div>
+    </section>
+    <div id="rlist"><p class="empty">Loading…</p></div>
+  </section>
+
+  <section id="sec-loans" role="tabpanel" aria-labelledby="tab-loans" hidden>
+    <div class="sh"><h2>Borrowed money</h2><span id="lsum"></span><button type="button" class="addbtn r" id="nopen" hidden>+ Add borrowed money</button></div>
+    <form class="card" id="nform" novalidate hidden>
+      <div class="fg">
+        <label>Who borrowed<select id="nwho"></select></label>
+        <label id="notherw" hidden>Name<input id="nother" maxlength="40" placeholder="e.g. Juan Dela Cruz"></label>
+        <label>Amount borrowed<input id="namt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00"></label>
+        <label>Date borrowed<input id="ndate" type="date"></label>
+        <label>Taken from<select id="nfrom"></select></label>
+        <label>Pay back by (optional)<input id="ndue" type="date"></label>
+        <label class="w">Note (optional)<input id="nnote" maxlength="100" placeholder="e.g. for fare, will pay on Friday"></label>
+        <p class="err w" id="nerr" role="alert"></p>
+        <div class="acts"><button class="btn spend" type="submit" id="nsave">Add borrowed money</button><button class="btn" type="button" id="ncancel">Cancel</button></div>
+      </div>
+    </form>
+    <section class="card panel" id="kpay" hidden aria-labelledby="kph">
+      <h3 id="kph">Pay back</h3>
+      <div class="fg">
+        <label>Amount paid back<input id="kamt" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
+        <label>Date<input id="kdate" type="date"></label>
+        <label>Payment method<select id="kmeth"><option>Cash</option><option>GCash</option><option>Maya</option><option>Bank transfer</option><option>Other</option></select></label>
+        <label>Note (optional)<input id="knote" maxlength="80" placeholder="e.g. GCash reference no."></label>
+        <p class="err w" id="kerr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="button" id="kok">Save payback</button><button class="btn" type="button" id="kcancel">Cancel</button></div>
+      </div>
+    </section>
+    <div id="llist"><p class="empty">Loading…</p></div>
+  </section>
+</div>
+<div id="gpay" hidden role="dialog" aria-modal="true" aria-labelledby="gph">
+  <div class="gbox">
+    <div class="gtop"><h3 id="gph">Pay with GCash</h3><button type="button" class="btn sm" id="gclose">Close</button></div>
+    <div id="gstep">
+      <p class="meta" style="margin:0">Send exactly</p>
+      <p class="gamt" id="gamt">₱0.00</p>
+      <p class="meta" id="gfor" style="margin:2px 0 0"></p>
+      <div class="gacct">
+        <img id="gqrshow" alt="Treasurer's GCash QR code" hidden>
+        <div><div class="meta">Send to</div><div class="nm" id="gnm"></div><div class="gnum" id="gno"></div>
+          <div class="ia" style="margin-top:6px"><button type="button" id="gcopy">Copy number</button><a class="lnk" id="gsave" download="GCash-QR.jpg" hidden>Save QR image</a></div></div>
+      </div>
+      <ol class="gsteps">
+        <li>Open GCash and send the amount: tap <b>Send → Express Send</b> and use the number, or <b>Scan QR → Upload QR</b> and pick the saved QR image.</li>
+        <li>Take a screenshot of your GCash receipt.</li>
+        <li>Tap <b>Read my GCash receipt</b> and pick the screenshot. The amount and Ref. No. are filled in for you. Check them, then tap <b>I've paid</b>.</li>
+      </ol>
+      <div class="gread">
+        <button type="button" class="btn g" id="grbtn">Read my GCash receipt</button><input id="grcpt" type="file" accept="image/*" hidden>
+        <p class="meta" id="gstat">Optional. The screenshot is read on your phone and is not uploaded. You can also type the details below.</p>
+      </div>
+      <div class="fg">
+        <label>Your name<select id="gwho"></select></label>
+        <label>Amount you sent<input id="gsent" type="number" inputmode="decimal" min="1" step="0.01"></label>
+        <label class="w">GCash reference number (Ref. No.)<input id="gref" inputmode="numeric" maxlength="30" placeholder="e.g. 1234 567 890123" autocomplete="off"></label>
+        <p class="err w" id="gerr" role="alert"></p>
+        <div class="acts"><button class="btn g" type="button" id="gok">I've paid, send to treasurer</button></div>
+      </div>
+    </div>
+    <div id="gdone" hidden>
+      <p class="nm" style="font-size:20px;margin:8px 0 4px">Sent to the treasurer ✓</p>
+      <p class="meta" id="gdmsg" style="margin:0 0 16px"></p>
+      <div class="acts"><button class="btn pri" type="button" id="gdclose">Done</button></div>
+    </div>
+  </div>
+</div>
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-label="Receipt photo"><img id="vimg" alt="Receipt photo"><p id="vcap"></p><button type="button" class="btn" id="vclose" style="background:#fff;color:#1f1424;border-color:#fff">Close</button></div>
+
+<style>
+#toast{box-shadow:0 6px 24px rgba(31,20,36,.25);position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--dark);padding:8px 8px 8px 16px;border-radius:12px;max-width:calc(100% - 32px);z-index:12}
+#toast button{min-height:40px;border:0;border-radius:8px;background:var(--dark);color:var(--ink);padding:4px 14px;font-weight:500}
+</style>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo" type="button" hidden>Undo</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// ===================== YOUR SETTINGS =====================
+// Firebase console > Project settings (gear) > General > Your apps > Web app > Config
+const firebaseConfig = {
+  apiKey: "AIzaSyDqoMH6jh8qjnXr7BPrdSvCHGKxebTpJnY",
+  authDomain: "fund-list-67e6d.firebaseapp.com",
+  projectId: "fund-list-67e6d",
+  messagingSenderId: "460049977693",
+  appId: "1:460049977693:web:a18a542bb44a54d80158b4"
+};
+// Optional: list treasurer UIDs to hide edit buttons from other logged-in accounts.
+// Leave empty: Firestore rules already decide who can save.
+const TREASURER_UIDS = [];
+// =========================================================
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'group-fund-site-preview';
+const S = { members: [], contribs: [], buys: [], past: [], pastpays: [], claims: [], loans: [], repays: [] };
+let gcash = { name: '', number: '', qr: '' };
+let meta = { name: '', share: 0 };
+let store = null, me = null, canWrite = true, paying = null, editingM = null, editingB = null, editingR = null;
+let loaded = { meta: false, members: false, contribs: false, buys: false, past: false, pastpays: false, claims: false, loans: false, repays: false };
+let undoFn = null, toastT = 0;
+let tab = 'members', aOpen = false, bOpen = false, rOpen = false, photo = null, photoChanged = false;
+const rcache = {};
+
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const parseD = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const dayLabel = s => parseD(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+const fmt = n => nf.format(n);
+const sgn = n => (n < 0 ? '\u2212' : '') + fmt(Math.abs(n));
+const r2 = n => Math.round(n * 100) / 100;
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : NaN; };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const allLoaded = () => loaded.meta && loaded.members && loaded.contribs && loaded.buys && loaded.past && loaded.pastpays && loaded.claims && loaded.loans && loaded.repays;
+const ALL_LOADED = () => ({ meta: true, members: true, contribs: true, buys: true, past: true, pastpays: true, claims: true, loans: true, repays: true });
+const lPaid = id => r2(S.repays.reduce((t, x) => t + (x.loan === id ? x.amount : 0), 0));
+const lLeft = l => r2(l.amount - lPaid(l.id));
+const lentOut = from => r2(S.loans.reduce((t, l) => t + (l.from === from ? Math.max(0, lLeft(l)) : 0), 0));
+const lName = l => mName(l.who) || l.name || 'Someone';
+const fundName = f => f === 'current' ? (meta.name || 'Current fund') : ((S.past.find(r => r.id === f) || {}).name || 'a deleted previous fund');
+const hasG = () => !!(gcash.number || gcash.qr);
+const pend = (t, m) => r2(S.claims.reduce((x, c) => x + (c.target === t && c.member === m ? c.amount : 0), 0));
+const waitLine = (t, m) => { const w = pend(t, m); return w > 0 ? '<div class="wait">' + esc(fmt(w)) + ' sent by GCash, waiting for the treasurer to confirm</div>' : ''; };
+const tracked = r => r.share > 0 && r.members.length > 0;
+const fPays = id => S.pastpays.filter(x => x.fund === id);
+const fPaid = (id, m) => r2(S.pastpays.reduce((t, x) => t + (x.fund === id && x.member === m ? x.amount : 0), 0));
+const fCol = r => tracked(r) ? r2(fPays(r.id).reduce((t, x) => t + x.amount, 0)) : r.collected;
+const fShort = r => tracked(r) ? r2(r.members.reduce((t, m) => t + Math.max(0, r.share - fPaid(r.id, m)), 0)) : 0;
+const fFull = r => tracked(r) ? r.members.filter(m => r.share - fPaid(r.id, m) <= 0.004).length : 0;
+const fMembers = r => { const order = members().map(m => m.id); return r.members.slice().sort((a, b) => (order.indexOf(a) < 0 ? 1e9 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 1e9 : order.indexOf(b))); };
+const mLabel = id => mName(id) || 'Removed member';
+const rLeft = r => r2(fCol(r) - r.spent - lentOut(r.id));
+const members = () => S.members.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+const mName = id => { const m = S.members.find(x => x.id === id); return m ? m.name : ''; };
+const paidBy = id => S.contribs.reduce((s, c) => s + (c.member === id ? c.amount : 0), 0);
+const bTotal = b => r2(b.price * (b.qty || 1));
+const need = () => meta.share > 0 ? meta.share : 0;
+
+function toast(msg, undo) {
+  $('tmsg').textContent = msg; undoFn = undo || null; $('undo').hidden = !undo; $('toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; undoFn = null; }, undo ? 7000 : 2800);
+}
+$('undo').addEventListener('click', () => { const f = undoFn; undoFn = null; $('toast').hidden = true; if (f) f(); });
+
+async function run(p, ok) {
+  try { await p; if (ok) toast(ok); return true; }
+  catch (e) {
+    const c = e && e.code;
+    toast(c === 'permission-denied' ? 'Only a logged-in treasurer can change this.' : 'Could not save. Check your internet and try again.');
+    return false;
+  }
+}
+
+function setRole(isTreasurer) {
+  canWrite = !!isTreasurer;
+  $('ro').hidden = canWrite;
+  if (!canWrite) {
+    $('ro').textContent = 'View only. The treasurers record payments and purchases, and this page updates live.';
+    if (typeof closePay === 'function') { closePay(); closeEdit(); }
+    aOpen = false; bOpen = false; rOpen = false; editingR = null; nOpen = false; editingN = null;
+    if (typeof closeK === 'function') closeK();
+    if (typeof closePP === 'function') closePP();
+  }
+  render();
+}
+
+function totals() {
+  let share = 0, due = 0, col = 0, spent = 0, full = 0, dueN = 0;
+  for (const m of S.members) {
+    const p = paidBy(m.id); share += need();
+    const left = need() - p;
+    if (left > 0.004) { due += left; dueN++; } else if (need() > 0) full++;
+  }
+  for (const c of S.contribs) if (S.members.some(m => m.id === c.member)) col += c.amount;
+  for (const b of S.buys) spent += bTotal(b);
+  const out = lentOut('current');
+  const prevGross = r2(S.past.reduce((x, r) => x + fCol(r) - r.spent, 0));
+  const lent = r2(out + S.past.reduce((x, r) => x + lentOut(r.id), 0));
+  return { share, due, col, spent, out, prevGross, lent, hand: r2(col + prevGross - spent - lent), full, dueN };
+}
+
+function render() {
+  const t = totals();
+  const nm = meta.name || 'Group project fund';
+  $('pname').textContent = nm; document.title = nm;
+  $('eachAmt').textContent = need() > 0 ? fmt(need()) : 'Not set yet';
+  $('eachBtn').textContent = need() > 0 ? 'Change' : 'Set amount';
+  $('eachBtn').hidden = canWrite === false;
+  $('hand').textContent = allLoaded() ? sgn(t.hand) : '—';
+  $('hand').style.color = t.hand < 0 ? 'var(--rose)' : '';
+  let subTxt = 'Collected ' + fmt(t.col);
+  if (S.past.length) subTxt += t.prevGross < 0 ? ', minus ' + fmt(-t.prevGross) + ' overspent in previous funds' : ' plus ' + fmt(t.prevGross) + ' from previous funds';
+  subTxt += ', minus ' + fmt(t.spent) + ' spent' + (t.lent > 0 ? ' and ' + fmt(t.lent) + ' lent out' : '') + '.';
+  $('sub').textContent = !allLoaded() ? 'Loading the fund\u2026' : !S.members.length && !S.buys.length && !S.past.length && !S.loans.length ? 'Add members and their payments to start.' : subTxt;
+  $('tCol').textContent = fmt(t.col);
+  $('tExp').textContent = t.share > 0 ? 'of ' + fmt(t.share) + ' expected' : '';
+  $('tSpent').textContent = fmt(t.spent);
+  $('tItems').textContent = S.buys.length ? S.buys.length + (S.buys.length === 1 ? ' purchase' : ' purchases') : '';
+  $('tDue').textContent = fmt(t.due);
+  $('tDueN').textContent = t.dueN ? 'from ' + t.dueN + (t.dueN === 1 ? ' member' : ' members') : (S.members.length ? 'everyone has paid' : '');
+  const base = Math.max(t.share, t.col + Math.max(0, t.prevGross), t.spent + t.lent, 1);
+  const sp = Math.min(t.spent, base);
+  $('bSpent').style.width = (sp / base * 100).toFixed(2) + '%';
+  $('bHand').style.width = (Math.max(0, t.hand) / base * 100).toFixed(2) + '%';
+  $('paidcount').textContent = S.members.length && need() > 0 ? t.full + ' of ' + S.members.length + ' members have given the full ' + fmt(need()) : '';
+  const liveC = S.contribs.filter(c => S.members.some(m => m.id === c.member));
+  $('tcM').textContent = S.members.length ? String(S.members.length) : '';
+  $('tcG').textContent = liveC.length ? String(liveC.length) : '';
+  $('tcB').textContent = S.buys.length ? String(S.buys.length) : '';
+  $('tcR').textContent = S.past.length ? String(S.past.length) : '';
+  $('gsum').textContent = liveC.length ? fmt(t.col) + ' from ' + liveC.length + (liveC.length === 1 ? ' payment' : ' payments') : '';
+  renderMembers(); renderPays(); renderBuys(); renderPast(); renderLoans(); renderClaims(); fillWho(); gate(); fitBig();
+}
+
+function fitBig() {
+  const el = $('hand'); el.style.fontSize = '';
+  let s = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && s > 28) { s -= 2; el.style.fontSize = s + 'px'; }
+}
+
+function gate() {
+  const off = !store || canWrite === false;
+  ['asave', 'bsave', 'pok', 'eok', 'ssave', 'rsave', 'ppok', 'nsave', 'kok'].forEach(i => $(i).disabled = off);
+  const w = canWrite !== false;
+  $('aopen').hidden = !w || aOpen; $('aform').hidden = !w || !aOpen;
+  $('bopen').hidden = !w || bOpen; $('bform').hidden = !w || !bOpen;
+  $('ropen').hidden = !w || rOpen; $('rform').hidden = !w || !rOpen;
+  $('nopen').hidden = !w || nOpen; $('nform').hidden = !w || !nOpen;
+  $('setBtn').hidden = canWrite === false;
+}
+
+function renderMembers() {
+  const ms = members();
+  const t = totals();
+  $('msum').textContent = ms.length ? ms.length + (ms.length === 1 ? ' member' : ' members') + (t.share > 0 ? ', ' + fmt(t.share) + ' expected in all' : '') : '';
+  if (!allLoaded()) { $('mlist').innerHTML = '<p class="empty">Loading…</p>'; return; }
+  if (!ms.length) { $('mlist').innerHTML = '<div class="empty"><b>No members yet</b>Add everyone in the group with how much each has already given.</div>'; return; }
+  const row = (m, i) => {
+    const p = paidBy(m.id), sh = need(), left = sh - p;
+    const st = sh <= 0 ? '<span class="mute">given so far</span>' : left > 0.004 ? '<span class="exp">' + esc(fmt(left)) + ' short</span>' : left < -0.004 ? '<span class="inc">Complete, ' + esc(fmt(-left)) + ' extra</span>' : '<span class="inc">Complete ✓</span>';
+    const pct = sh > 0 ? Math.min(100, p / sh * 100) : (p > 0 ? 100 : 0);
+    return '<div class="row" data-id="' + esc(m.id) + '"><span class="no">' + (i + 1) + '.</span>' +
+      '<div><div class="nm">' + esc(m.name) + '</div><div class="meta">Given ' + esc(fmt(p)) + (sh > 0 ? ' of ' + esc(fmt(sh)) : '') + '</div><div class="mbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' + waitLine('current', m.id) + '</div>' +
+      '<div><div class="am">' + esc(fmt(p)) + '</div><div class="st">' + st + '</div></div>' +
+      (canWrite !== false ? '<div class="ia"><button type="button" class="p" data-a="pay">Add money</button><button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Remove</button></div>'
+        : (hasG() && sh > 0 && left > 0.004 ? '<div class="ia"><button type="button" class="g" data-a="gpay">Pay with GCash</button></div>' : '')) + '</div>';
+  };
+  const sh0 = need();
+  if (sh0 <= 0) { $('mlist').innerHTML = ms.map(row).join(''); return; }
+  const full = ms.filter(m => sh0 - paidBy(m.id) <= 0.004), bal = ms.filter(m => sh0 - paidBy(m.id) > 0.004);
+  const owe = r2(bal.reduce((x, m) => x + sh0 - paidBy(m.id), 0));
+  $('mlist').innerHTML = '<h3 class="grp"><span>Paid in full</span><span>' + full.length + (full.length === 1 ? ' member' : ' members') + '</span></h3>' +
+    (full.length ? full.map(row).join('') : '<p class="meta grpe">Nobody has paid the full ' + esc(fmt(sh0)) + ' yet.</p>') +
+    '<h3 class="grp"><span>With balance</span><span>' + bal.length + (bal.length === 1 ? ' member' : ' members') + (owe > 0 ? ' \u00b7 ' + esc(fmt(owe)) + ' left' : '') + '</span></h3>' +
+    (bal.length ? bal.map(row).join('') : '<p class="meta grpe">Everyone has paid in full \u2713</p>');
+}
+
+function renderPays() {
+  if (!allLoaded()) { $('plog').innerHTML = '<p class="empty">Loading…</p>'; return; }
+  const live = c => S.members.some(m => m.id === c.member);
+  const all = S.contribs.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  const ps = all.filter(live), lost = loaded.members ? all.filter(c => !live(c)) : [];
+  let tail = '';
+  if (lost.length && canWrite !== false) {
+    const lt = lost.reduce((s, c) => s + c.amount, 0);
+    tail = '<div class="card" style="margin-top:22px;border:1px dashed var(--line2)"><h3 style="font-size:17px;margin-bottom:4px">Not counted: ' + lost.length + (lost.length === 1 ? ' payment' : ' payments') + ' from removed members (' + esc(fmt(lt)) + ')</h3>' +
+      '<p class="mute" style="margin:0 0 10px;font-size:14px">These belong to members who were removed, so they are left out of every total. Delete them if they are not needed.</p>' +
+      (canWrite !== false ? '<button type="button" class="btn" data-a="dellost" style="margin-bottom:6px">Delete all ' + lost.length + '</button>' : '') +
+      lost.map(c => '<div class="row2" data-id="' + esc(c.id) + '"><div><div class="nm mute">' + esc(dayLabel(c.date)) + '</div>' + (c.note ? '<div class="meta">' + esc(c.note) + '</div>' : '') + '</div><div class="am mute">' + esc(fmt(c.amount)) + '</div>' +
+        (canWrite !== false ? '<div class="ia" style="grid-column:1/-1"><button type="button" data-a="delpay">Delete</button></div>' : '') + '</div>').join('') + '</div>';
+  }
+  if (!ps.length) { $('plog').innerHTML = '<p class="mute" style="margin:6px 0 0">Each time someone gives money it shows here, newest first.</p>' + tail; return; }
+  let h = '', day = '';
+  for (const c of ps) {
+    if (c.date !== day) {
+      day = c.date;
+      const tot = ps.filter(x => x.date === day).reduce((s, x) => s + x.amount, 0);
+      h += '<div class="day"><span>' + esc(dayLabel(day)) + '</span><span>' + esc(fmt(tot)) + '</span></div>';
+    }
+    h += '<div class="row2" data-id="' + esc(c.id) + '"><div><div class="nm">' + esc(mName(c.member) || 'Removed member') + (c.method ? '<span class="pill">' + esc(c.method) + '</span>' : '') + '</div>' + (c.note ? '<div class="meta">' + esc(c.note) + '</div>' : '') + '</div>' +
+      '<div class="am inc">+' + esc(fmt(c.amount)) + '</div>' +
+      (canWrite !== false ? '<div class="ia" style="grid-column:1/-1"><button type="button" data-a="delpay">Delete</button></div>' : '') + '</div>';
+  }
+  $('plog').innerHTML = h + tail;
+}
+
+function renderBuys() {
+  const bs = S.buys.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  const tot = bs.reduce((s, b) => s + bTotal(b), 0);
+  $('bsum').textContent = bs.length ? fmt(tot) + ' spent' : '';
+  if (!allLoaded()) { $('blist').innerHTML = '<p class="empty">Loading…</p>'; return; }
+  if (!bs.length) { $('blist').innerHTML = '<div class="empty"><b>Nothing bought yet</b>Record each thing you buy with its price and date. It is taken from the money collected.</div>'; return; }
+  let h = '', day = '';
+  for (const b of bs) {
+    if (b.date !== day) {
+      day = b.date;
+      const dt = bs.filter(x => x.date === day).reduce((s, x) => s + bTotal(x), 0);
+      h += '<div class="day"><span>' + esc(dayLabel(day)) + '</span><span>Spent ' + esc(fmt(dt)) + '</span></div>';
+    }
+    const by = mName(b.by);
+    const rb = b.hasReceipt ? '<button type="button" class="rcpt" data-a="rcpt">View receipt</button>' : '';
+    const meta2 = [(b.qty > 1 ? b.qty + ' × ' + fmt(b.price) : ''), (by ? 'bought by ' + by : ''), b.note || ''].filter(Boolean).join(' · ');
+    h += '<div class="row2" data-id="' + esc(b.id) + '"><div><div class="nm">' + esc(b.item) + (b.qty > 1 ? ' <span class="mute">× ' + b.qty + '</span>' : '') + '</div>' + (meta2 ? '<div class="meta">' + esc(meta2) + '</div>' : '') + '</div>' +
+      '<div class="am exp">\u2212' + esc(fmt(bTotal(b))) + '</div>' +
+      (canWrite !== false ? '<div class="ia" style="grid-column:1/-1">' + rb + '<button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>' : (rb ? '<div class="ia" style="grid-column:1/-1">' + rb + '</div>' : '')) + '</div>';
+  }
+  $('blist').innerHTML = h;
+}
+
+function fillWho() {
+  const opts = '<option value="">Not set</option>' + members().map(m => '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>').join('');
+  const s = $('bwho');
+  if (s.dataset.o === opts) return;
+  const cur = s.value; s.innerHTML = opts; s.dataset.o = opts;
+  if (S.members.some(m => m.id === cur)) s.value = cur;
+}
+
+$('setBtn').addEventListener('click', () => {
+  const p = $('setp'); p.hidden = !p.hidden; $('setBtn').setAttribute('aria-expanded', String(!p.hidden));
+  if (!p.hidden) { $('sname').value = meta.name || ''; $('sshare').value = meta.share > 0 ? meta.share : ''; $('gname').value = gcash.name; $('gnum').value = gcash.number; $('gqr').value = ''; gQr = gcash.qr; showGQr(); }
+});
+$('eachBtn').addEventListener('click', () => {
+  if ($('setp').hidden) $('setBtn').click();
+  $('sshare').focus(); $('sshare').select && $('sshare').select();
+});
+$('ssave').addEventListener('click', async () => {
+  if (!store) return;
+  const share = num($('sshare').value);
+  const next = { name: $('sname').value.trim(), share: share > 0 ? r2(share) : 0 };
+  const g = { name: $('gname').value.trim().slice(0, 60), number: $('gnum').value.trim().slice(0, 20), qr: gQr || '' };
+  const gChanged = g.name !== gcash.name || g.number !== gcash.number || g.qr !== gcash.qr;
+  meta = next;
+  render();
+  if (!(await run(store.set('meta', 'project', next)))) return;
+  if (gChanged && !(await run(store.set('meta', 'gcash', g)))) return;
+  toast(next.share > 0 ? 'Saved. Each member gives ' + fmt(next.share) + (gChanged ? '. GCash details updated.' : '') : 'Settings saved');
+  $('setp').hidden = true; $('setBtn').setAttribute('aria-expanded', 'false');
+});
+
+$('aform').addEventListener('submit', async e => {
+  e.preventDefault(); if (!store) return;
+  const names = $('aname').value.split(/[,\n]/).map(s => s.trim().slice(0, 40)).filter(Boolean);
+  const share = $('ashare').value === '' ? 0 : num($('ashare').value);
+  if (!names.length) { $('aerr').textContent = 'Type at least one name.'; $('aname').focus(); return; }
+  if (!(share >= 0)) { $('aerr').textContent = 'Amount must be 0 or more.'; return; }
+  const have = new Set(S.members.map(m => m.name.toLowerCase()));
+  const fresh = names.filter((n, i) => !have.has(n.toLowerCase()) && names.findIndex(x => x.toLowerCase() === n.toLowerCase()) === i);
+  if (!fresh.length) { $('aerr').textContent = 'Already on the list.'; return; }
+  $('aname').value = ''; $('ashare').value = ''; $('aerr').textContent = ''; aOpen = false; gate();
+  let order = Date.now();
+  for (const n of fresh) {
+    const id = newId();
+    if (await run(store.set('members', id, { name: n, order: order++, created: Date.now(), by: me })) && share > 0)
+      await run(store.set('contribs', newId(), { member: id, amount: r2(share), date: today(), note: 'Given when added', created: Date.now(), by: me }));
+  }
+  const skipped = names.length - fresh.length;
+  toast('Added ' + fresh.join(', ') + (share > 0 ? ' with ' + fmt(share) + ' given' : '') + (skipped ? ' (' + skipped + ' already on the list)' : ''));
+});
+$('aname').addEventListener('input', () => $('aerr').textContent = '');
+
+function openPay(m) {
+  closeEdit(); paying = m.id;
+  const left = need() - paidBy(m.id);
+  $('payh').textContent = 'Money from ' + m.name + (left > 0.004 ? ' (' + fmt(left) + ' short)' : '');
+  $('pamt').value = left > 0.004 ? r2(left) : '';
+  $('pdate').value = today(); $('pnote').value = ''; $('perr').textContent = '';
+  $('pay').hidden = false;
+  $('pay').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('pamt').focus({ preventScroll: true });
+}
+function closePay() { paying = null; $('pay').hidden = true; }
+$('pcancel').addEventListener('click', closePay);
+$('pamt').addEventListener('input', () => $('perr').textContent = '');
+$('pok').addEventListener('click', async () => {
+  const m = S.members.find(x => x.id === paying); if (!m || !store) return closePay();
+  const a = num($('pamt').value), d = $('pdate').value;
+  if (!(a > 0)) { $('perr').textContent = 'Enter an amount above 0.'; $('pamt').focus(); return; }
+  if (!isDate(d)) { $('perr').textContent = 'Pick a date.'; return; }
+  const data = { member: m.id, amount: r2(a), date: d, method: $('pmeth').value, note: $('pnote').value.trim(), created: Date.now(), by: me };
+  closePay();
+  if (await run(store.set('contribs', newId(), data))) {
+    const left = need() - paidBy(m.id);
+    toast(m.name + ' gave ' + fmt(data.amount) + (need() > 0 ? (left > 0.004 ? '. Still ' + fmt(left) + ' short.' : '. Complete.') : '.'));
+  }
+});
+['pamt', 'pnote'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('pok').click(); } }));
+
+function openEdit(m) {
+  closePay(); editingM = m.id;
+  $('meh').textContent = 'Edit ' + m.name;
+  $('ename').value = m.name; $('eerr').textContent = '';
+  $('medit').hidden = false;
+  $('medit').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('ename').focus({ preventScroll: true });
+}
+function closeEdit() { editingM = null; $('medit').hidden = true; }
+$('ecancel').addEventListener('click', closeEdit);
+$('eok').addEventListener('click', async () => {
+  const m = S.members.find(x => x.id === editingM); if (!m || !store) return closeEdit();
+  const n = $('ename').value.trim();
+  if (!n) { $('eerr').textContent = 'Name cannot be empty.'; return; }
+  if (S.members.some(x => x.id !== m.id && x.name.toLowerCase() === n.toLowerCase())) { $('eerr').textContent = 'Another member has that name.'; return; }
+  closeEdit();
+  run(store.patch('members', m.id, { name: n.slice(0, 40) }), 'Name updated');
+});
+
+$('mlist').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !store) return;
+  const m = S.members.find(x => x.id === b.closest('.row').dataset.id); if (!m) return;
+  if (b.dataset.a === 'gpay') return openG('current', m.id);
+  if (canWrite === false) return;
+  if (b.dataset.a === 'pay') return openPay(m);
+  if (b.dataset.a === 'edit') return openEdit(m);
+  const mine = S.contribs.filter(c => c.member === m.id).map(c => { const d = Object.assign({}, c); delete d.id; return [c.id, d]; });
+  const md = Object.assign({}, m); delete md.id;
+  if (paying === m.id) closePay(); if (editingM === m.id) closeEdit();
+  await run(store.del('members', m.id));
+  for (const [id] of mine) await run(store.del('contribs', id));
+  toast('Removed ' + m.name + (mine.length ? ' and ' + mine.length + (mine.length === 1 ? ' payment' : ' payments') : ''), async () => {
+    await run(store.set('members', m.id, md));
+    for (const [id, d] of mine) await run(store.set('contribs', id, d));
+  });
+});
+
+$('plog').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !store) return;
+  if (b.dataset.a === 'dellost') {
+    const lost = S.contribs.filter(c => !S.members.some(m => m.id === c.member)).map(c => { const d = Object.assign({}, c); delete d.id; return [c.id, d]; });
+    b.disabled = true;
+    for (const [id] of lost) await run(store.del('contribs', id));
+    toast('Deleted ' + lost.length + (lost.length === 1 ? ' payment' : ' payments'), async () => { for (const [id, d] of lost) await run(store.set('contribs', id, d)); });
+    return;
+  }
+  const c = S.contribs.find(x => x.id === b.closest('.row2').dataset.id); if (!c) return;
+  const d = Object.assign({}, c); delete d.id;
+  run(store.del('contribs', c.id));
+  toast('Deleted ' + fmt(c.amount) + ' from ' + (mName(c.member) || 'member'), () => run(store.set('contribs', c.id, d)));
+});
+
+function showTotal() {
+  const q = Math.max(1, Math.round(num($('bqty').value) || 1)), p = num($('bprice').value);
+  $('ptotal').textContent = p > 0 ? 'Total: ' + fmt(r2(p * q)) + ', taken from the money on hand' : '';
+}
+['bqty', 'bprice'].forEach(i => $(i).addEventListener('input', () => { $('berr').textContent = ''; showTotal(); }));
+$('bitem').addEventListener('input', () => $('berr').textContent = '');
+
+function resetBuy(keepDate) {
+  editingB = null; $('bitem').value = ''; $('bqty').value = '1'; $('bprice').value = ''; $('bnote').value = ''; $('bwho').value = '';
+  if (!keepDate) $('bdate').value = today();
+  $('bsave').textContent = 'Add purchase'; $('berr').textContent = ''; showTotal();
+  clearPhoto(); bOpen = false; gate();
+}
+$('bcancel').addEventListener('click', () => resetBuy());
+$('bform').addEventListener('submit', async e => {
+  e.preventDefault(); if (!store) return;
+  const item = $('bitem').value.trim(), qty = Math.max(1, Math.round(num($('bqty').value) || 1)), price = num($('bprice').value), date = $('bdate').value;
+  if (!item) { $('berr').textContent = 'Type what was bought.'; $('bitem').focus(); return; }
+  if (!(price >= 0) || $('bprice').value === '') { $('berr').textContent = 'Enter the price.'; $('bprice').focus(); return; }
+  if (!isDate(date)) { $('berr').textContent = 'Pick the date it was bought.'; return; }
+  const wasEdit = editingB, id = wasEdit ? wasEdit.id : newId();
+  const had = !!(wasEdit && wasEdit.hasReceipt), changed = photoChanged, newPhoto = photo;
+  const data = { item, qty, price: r2(price), date, by: $('bwho').value, note: $('bnote').value.trim(), hasReceipt: changed ? !!newPhoto : had };
+  if (!wasEdit) Object.assign(data, { created: Date.now(), addedBy: me });
+  resetBuy(true);
+  const ok = await run(wasEdit ? store.patch('buys', id, data) : store.set('buys', id, data));
+  if (!ok) return;
+  let note = '';
+  if (changed && newPhoto) {
+    if (await run(store.set('receipts', id, { img: newPhoto, created: Date.now(), by: me }))) { rcache[id] = newPhoto; note = ' Receipt saved.'; }
+    else await run(store.patch('buys', id, { hasReceipt: false }));
+  } else if (changed && had) { await run(store.del('receipts', id)); delete rcache[id]; note = ' Receipt removed.'; }
+  toast((wasEdit ? 'Updated. ' : fmt(r2(price * qty)) + ' spent. ') + sgn(totals().hand) + ' on hand.' + note);
+});
+
+$('blist').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !store) return;
+  const it = S.buys.find(x => x.id === b.closest('.row2').dataset.id); if (!it) return;
+  if (b.dataset.a === 'rcpt') return openReceipt(it);
+  if (b.dataset.a === 'edit') {
+    clearPhoto();
+    if (it.hasReceipt) {
+      showPhoto(rcache[it.id] || '', 'Current receipt. Choose a new photo to replace it.');
+      if (!rcache[it.id]) loadReceipt(it.id).then(src => { if (src && editingB && editingB.id === it.id && !photoChanged) showPhoto(src, 'Current receipt. Choose a new photo to replace it.'); });
+    }
+    bOpen = true; gate();
+    editingB = it; $('bitem').value = it.item; $('bqty').value = it.qty || 1; $('bprice').value = it.price; $('bdate').value = it.date;
+    $('bwho').value = S.members.some(m => m.id === it.by) ? it.by : ''; $('bnote').value = it.note || '';
+    $('bsave').textContent = 'Save changes'; showTotal();
+    $('bform').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('bitem').focus({ preventScroll: true });
+    return;
+  }
+  const d = Object.assign({}, it); delete d.id;
+  if (editingB && editingB.id === it.id) resetBuy();
+  let rc = null;
+  if (it.hasReceipt) { try { rc = await store.get('receipts', it.id); } catch (err) {} }
+  run(store.del('buys', it.id));
+  if (it.hasReceipt) run(store.del('receipts', it.id));
+  toast('Deleted ' + it.item + '. ' + fmt(bTotal(it)) + ' back on hand.', () => { run(store.set('buys', it.id, d)); if (rc) run(store.set('receipts', it.id, rc)); });
+});
+
+
+const closedF = new Set();
+let ppFund = null, ppMember = null;
+
+function renderPast() {
+  const rs = S.past.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  const col = r2(rs.reduce((t, r) => t + fCol(r), 0)), sp = r2(rs.reduce((t, r) => t + r.spent, 0)), lt = r2(rs.reduce((t, r) => t + lentOut(r.id), 0)), ex = r2(col - sp - lt);
+  const un = r2(rs.reduce((t, r) => t + fShort(r), 0));
+  const unN = rs.reduce((t, r) => t + (tracked(r) ? r.members.length - fFull(r) : 0), 0);
+  $('rsum').textContent = rs.length ? rs.length + (rs.length === 1 ? ' fund' : ' funds') : '';
+  if (!allLoaded()) { $('rlist').innerHTML = '<p class="empty">Loading\u2026</p>'; return; }
+  if (!rs.length) { $('rlist').innerHTML = '<div class="empty"><b>No previous funds yet</b>Add each earlier collection. Fill in how much each member gives to see who paid in full and who still owes.</div>'; return; }
+  let h = '<div class="xs"><span>' + (ex < 0 ? (lt > 0 ? 'Spent and lent more than collected' : 'Overspent in previous funds') : 'Excess (change) from previous funds') + '</span><b class="' + (ex < 0 ? 'exp' : 'pos') + '">' + esc(sgn(ex)) + '</b>' +
+    '<span>Collected ' + esc(fmt(col)) + ' minus ' + esc(fmt(sp)) + ' spent' + (lt > 0 ? ' and ' + esc(fmt(lt)) + ' lent out' : '') + '</span>' +
+    (un > 0 ? '<span class="why exp" style="font-size:14px">Still unpaid: ' + esc(fmt(un)) + ' (' + unN + (unN === 1 ? ' unpaid balance' : ' unpaid balances') + ')</span>' : '') +
+    '<span class="why">This is added to the money on hand at the top.</span></div>';
+  for (const r of rs) {
+    const left = rLeft(r), tr = tracked(r), c = fCol(r), short = fShort(r);
+    const st = left > 0.004 ? '<span class="pos">excess (change)</span>' : left < -0.004 ? '<span class="exp">' + (lentOut(r.id) > 0 ? 'short, with money lent out' : 'overspent') + '</span>' : '<span class="mute">used up exactly</span>';
+    const sub = tr ? fmt(r.share) + ' each \u00b7 ' + fFull(r) + ' of ' + r.members.length + ' paid in full' : 'Collected ' + fmt(c) + ' \u00b7 Spent ' + fmt(r.spent);
+    h += '<details class="fund" data-id="' + esc(r.id) + '"' + (closedF.has(r.id) ? '' : ' open') + '><summary><div><div class="nm">' + esc(r.name) + '</div><div class="meta">' + esc(dayLabel(r.date)) + ' \u00b7 ' + esc(sub) + '</div></div>' +
+      '<div><div class="am ' + (left < -0.004 ? 'exp' : left > 0.004 ? 'pos' : '') + '">' + esc(sgn(left)) + '</div><div class="meta" style="text-align:right;font-size:13px">' + st + '</div></div></summary><div class="fb">';
+    h += '<p class="meta" style="margin:10px 0 0">Collected ' + esc(fmt(c)) + (tr ? ' of ' + esc(fmt(r2(r.share * r.members.length))) + ' expected' : '') + ' \u00b7 Spent ' + esc(fmt(r.spent)) +
+      (lentOut(r.id) > 0 ? ' \u00b7 ' + esc(fmt(lentOut(r.id))) + ' lent out' : '') + (short > 0 ? ' \u00b7 <span class="exp">' + esc(fmt(short)) + ' still unpaid</span>' : '') + '</p>' + (r.note ? '<p class="meta" style="margin:2px 0 0">' + esc(r.note) + '</p>' : '');
+    if (tr) {
+      const prow = m => {
+        const pd = fPaid(r.id, m), lf = r2(r.share - pd), pct = Math.min(100, pd / r.share * 100);
+        const ms = lf > 0.004 ? '<span class="exp">' + esc(fmt(lf)) + ' short</span>' : '<span class="pos">Paid in full \u2713' + (lf < -0.004 ? ' (+' + esc(fmt(-lf)) + ')' : '') + '</span>';
+        return '<div class="row2 pm" data-m="' + esc(m) + '"><div><div class="nm">' + esc(mLabel(m)) + '</div><div class="meta">Paid ' + esc(fmt(pd)) + ' of ' + esc(fmt(r.share)) + '</div><div class="mbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' + waitLine(r.id, m) + '</div>' +
+          '<div><div class="am">' + esc(fmt(pd)) + '</div><div class="st">' + ms + '</div></div>' +
+          (lf > 0.004 ? (canWrite !== false ? '<div class="ia"><button type="button" class="p" data-a="pay">Pay balance</button></div>'
+            : (hasG() && S.members.some(x => x.id === m) ? '<div class="ia"><button type="button" class="g" data-a="gpay">Pay with GCash</button></div>' : '')) : '') + '</div>';
+      };
+      const fm = fMembers(r), fullM = fm.filter(m => r.share - fPaid(r.id, m) <= 0.004), balM = fm.filter(m => r.share - fPaid(r.id, m) > 0.004);
+      h += '<h4 class="grp"><span>Paid in full</span><span>' + fullM.length + (fullM.length === 1 ? ' member' : ' members') + '</span></h4>' +
+        (fullM.length ? fullM.map(prow).join('') : '<p class="meta grpe">Nobody has paid in full yet.</p>');
+      h += '<h4 class="grp"><span>With balance</span><span>' + balM.length + (balM.length === 1 ? ' member' : ' members') + (short > 0 ? ' \u00b7 ' + esc(fmt(short)) + ' left' : '') + '</span></h4>' +
+        (balM.length ? balM.map(prow).join('') : '<p class="meta grpe">Everyone has paid in full \u2713</p>');
+      const pays = fPays(r.id).sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+      if (pays.length) {
+        h += '<h4>Payments</h4>';
+        for (const x of pays) {
+          h += '<div class="row2" data-p="' + esc(x.id) + '"><div><div class="nm">' + esc(mLabel(x.member)) + (x.method ? '<span class="pill">' + esc(x.method) + '</span>' : '') + '</div><div class="meta">' + esc(dayLabel(x.date)) + (x.note ? ' \u00b7 ' + esc(x.note) : '') + '</div></div>' +
+            '<div class="am pos">+' + esc(fmt(x.amount)) + '</div>' + (canWrite !== false ? '<div class="ia"><button type="button" data-a="delpay">Delete</button></div>' : '') + '</div>';
+        }
+      }
+    } else if (canWrite !== false) {
+      h += '<p class="hint" style="margin-top:10px">To see who paid, tap Edit fund and fill in how much each member gives.</p>';
+    }
+    if (canWrite !== false) h += '<div class="ia fa"><button type="button" data-a="edit">Edit fund</button><button type="button" data-a="del">Delete fund</button></div>';
+    h += '</div></details>';
+  }
+  $('rlist').innerHTML = h;
+}
+$('rlist').addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('fund')) { if (d.open) closedF.delete(d.dataset.id); else closedF.add(d.dataset.id); } }, true);
+
+// ----- add / edit fund form -----
+function buildMem(r) {
+  const ids = members().map(m => m.id);
+  if (r) for (const m of r.members) if (!ids.includes(m)) ids.push(m);
+  $('rmem').innerHTML = ids.length ? ids.map(id => {
+    const has = r ? fPays(r.id).some(x => x.member === id) : false;
+    const on = r ? (tracked(r) ? r.members.includes(id) : true) : true;
+    return '<div class="mrow" data-m="' + esc(id) + '"><label><input type="checkbox"' + (on ? ' checked' : '') + (has ? ' disabled' : '') + '> ' + esc(mLabel(id)) + '</label>' +
+      (has ? '<span class="meta">Paid ' + esc(fmt(fPaid(r.id, id))) + '</span>' : '<input class="mpaid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Paid 0.00" aria-label="Already paid by ' + esc(mLabel(id)) + '">') + '</div>';
+  }).join('') : '<p class="meta">Add members in the Members tab first.</p>';
+}
+function formShare() { const v = num($('rshare').value); return v > 0 ? r2(v) : 0; }
+function showExcess() {
+  const share = formShare();
+  $('rcolw').hidden = share > 0; $('rmemw').hidden = !(share > 0);
+  const sp = $('rspent').value === '' ? 0 : num($('rspent').value);
+  let col;
+  if (share > 0) {
+    const rows = [...$('rmem').querySelectorAll('.mrow')].filter(x => x.querySelector('input[type=checkbox]').checked);
+    col = (editingR ? fPays(editingR.id).reduce((t, x) => t + x.amount, 0) : 0) + rows.reduce((t, x) => { const i = x.querySelector('.mpaid'); const v = i ? num(i.value) : 0; return t + (v > 0 ? v : 0); }, 0);
+    const exp = r2(share * rows.length);
+    if (!(sp >= 0)) { $('rprev').textContent = ''; return; }
+    const left = r2(col - sp);
+    $('rprev').innerHTML = 'Collected ' + esc(fmt(r2(col))) + ' of ' + esc(fmt(exp)) + ' expected \u00b7 ' + (left < 0 ? 'Overspent: <b class="exp">' + esc(fmt(-left)) + '</b>' : 'Excess (change): <b class="pos">' + esc(fmt(left)) + '</b>');
+    return;
+  }
+  col = num($('rcol').value);
+  if (!(col >= 0) || !(sp >= 0)) { $('rprev').textContent = ''; return; }
+  const left = r2(col - sp);
+  $('rprev').innerHTML = left < 0 ? 'Overspent: <b class="exp">' + esc(fmt(-left)) + '</b>' : 'Excess (change): <b class="pos">' + esc(fmt(left)) + '</b>';
+}
+['rcol', 'rspent', 'rshare'].forEach(i => $(i).addEventListener('input', () => { $('rerr').textContent = ''; showExcess(); }));
+$('rmem').addEventListener('input', () => { $('rerr').textContent = ''; showExcess(); });
+$('rmem').addEventListener('change', showExcess);
+$('rname').addEventListener('input', () => $('rerr').textContent = '');
+$('rall').addEventListener('click', () => {
+  const share = formShare(); if (!share) return;
+  $('rmem').querySelectorAll('.mrow').forEach(x => { const c = x.querySelector('input[type=checkbox]'), i = x.querySelector('.mpaid'); if (c.checked && i) i.value = share; });
+  showExcess();
+});
+function resetPast() {
+  editingR = null; ['rname', 'rcol', 'rspent', 'rnote', 'rshare'].forEach(i => $(i).value = ''); $('rdate').value = today();
+  $('rsave').textContent = 'Add previous fund'; $('rerr').textContent = ''; $('rmem').innerHTML = ''; showExcess(); rOpen = false; gate();
+}
+$('ropen').addEventListener('click', () => { closePP(); resetPast(); buildMem(null); rOpen = true; gate(); showExcess(); $('rname').focus(); });
+$('rcancel').addEventListener('click', resetPast);
+$('rform').addEventListener('submit', async e => {
+  e.preventDefault(); if (!store) return;
+  const name = $('rname').value.trim(), date = $('rdate').value, share = formShare();
+  const sp = $('rspent').value === '' ? 0 : num($('rspent').value);
+  if (!name) { $('rerr').textContent = 'Type a name for this fund.'; $('rname').focus(); return; }
+  if (!isDate(date)) { $('rerr').textContent = 'Pick a date.'; return; }
+  if ($('rshare').value !== '' && !(num($('rshare').value) >= 0)) { $('rerr').textContent = 'Each member gives must be 0 or more.'; return; }
+  if (!(sp >= 0)) { $('rerr').textContent = 'Spent must be 0 or more.'; $('rspent').focus(); return; }
+  const wasEdit = editingR, id = wasEdit ? wasEdit.id : newId();
+  const hasPays = wasEdit && fPays(id).length > 0;
+  let data, initial = [];
+  if (share > 0) {
+    const rows = [...$('rmem').querySelectorAll('.mrow')];
+    const ids = rows.filter(x => x.querySelector('input[type=checkbox]').checked).map(x => x.dataset.m);
+    if (!ids.length) { $('rerr').textContent = 'Tick at least one member.'; return; }
+    for (const x of rows) {
+      const i = x.querySelector('.mpaid'); if (!i || !x.querySelector('input[type=checkbox]').checked || i.value === '') continue;
+      const v = num(i.value);
+      if (!(v >= 0)) { $('rerr').textContent = 'Paid amounts must be 0 or more.'; i.focus(); return; }
+      if (v > 0) initial.push([x.dataset.m, r2(v)]);
+    }
+    data = { name: name.slice(0, 60), date, share, members: ids, collected: 0, spent: r2(sp), note: $('rnote').value.trim().slice(0, 120) };
+  } else {
+    if (hasPays) { $('rerr').textContent = 'This fund has payments, so keep "Each member gives" filled in.'; $('rshare').focus(); return; }
+    const col = num($('rcol').value);
+    if (!(col >= 0) || $('rcol').value === '') { $('rerr').textContent = 'Enter how much was collected, or fill in how much each member gives.'; $('rcol').focus(); return; }
+    data = { name: name.slice(0, 60), date, share: 0, members: [], collected: r2(col), spent: r2(sp), note: $('rnote').value.trim().slice(0, 120) };
+  }
+  if (!wasEdit) Object.assign(data, { created: Date.now(), by: me });
+  resetPast(); closedF.delete(id);
+  if (!(await run(wasEdit ? store.patch('past', id, data) : store.set('past', id, data)))) return;
+  let k = Date.now();
+  for (const [m, v] of initial) await run(store.set('pastpays', newId(), { fund: id, member: m, amount: v, date, method: '', note: 'Paid before', created: k++, by: me }));
+  const f = S.past.find(x => x.id === id) || Object.assign({ id }, data);
+  const left = rLeft(f);
+  toast((wasEdit ? 'Updated ' : 'Added ') + data.name + '. ' + (tracked(f) ? fFull(f) + ' of ' + f.members.length + ' paid in full. ' : '') + (left < 0 ? 'Overspent ' + fmt(-left) + '.' : 'Excess (change): ' + fmt(left) + '.'));
+});
+
+// ----- pay a remaining balance -----
+function openPP(r, m) {
+  resetPast(); ppFund = r.id; ppMember = m;
+  const lf = r2(r.share - fPaid(r.id, m));
+  $('pph').textContent = mLabel(m) + ' pays for ' + r.name + (lf > 0.004 ? ' (' + fmt(lf) + ' short)' : '');
+  $('ppamt').value = lf > 0.004 ? lf : ''; $('ppdate').value = today(); $('ppnote').value = ''; $('pperr').textContent = '';
+  $('ppay').hidden = false;
+  $('ppay').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('ppamt').focus({ preventScroll: true });
+}
+function closePP() { ppFund = null; ppMember = null; $('ppay').hidden = true; }
+$('ppcancel').addEventListener('click', closePP);
+$('ppamt').addEventListener('input', () => $('pperr').textContent = '');
+$('ppok').addEventListener('click', async () => {
+  const r = S.past.find(x => x.id === ppFund); if (!r || !store) return closePP();
+  const a = num($('ppamt').value), d = $('ppdate').value, m = ppMember;
+  if (!(a > 0)) { $('pperr').textContent = 'Enter an amount above 0.'; $('ppamt').focus(); return; }
+  if (!isDate(d)) { $('pperr').textContent = 'Pick a date.'; return; }
+  const data = { fund: r.id, member: m, amount: r2(a), date: d, method: $('ppmeth').value, note: $('ppnote').value.trim().slice(0, 80), created: Date.now(), by: me };
+  closePP();
+  if (await run(store.set('pastpays', newId(), data))) {
+    const lf = r2(r.share - fPaid(r.id, m));
+    toast(mLabel(m) + ' paid ' + fmt(data.amount) + ' (' + data.method + ') for ' + r.name + '. ' + (lf > 0.004 ? 'Still ' + fmt(lf) + ' short.' : 'Paid in full.'));
+  }
+});
+['ppamt', 'ppnote'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('ppok').click(); } }));
+
+// ----- buttons inside each fund -----
+$('rlist').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !store) return;
+  const r = S.past.find(x => x.id === b.closest('.fund').dataset.id); if (!r) return;
+  const a = b.dataset.a;
+  if (a === 'gpay') return openG(r.id, b.closest('.pm').dataset.m);
+  if (canWrite === false) return;
+  if (a === 'pay') return openPP(r, b.closest('.pm').dataset.m);
+  if (a === 'delpay') {
+    const x = S.pastpays.find(y => y.id === b.closest('[data-p]').dataset.p); if (!x) return;
+    const d = Object.assign({}, x); delete d.id;
+    run(store.del('pastpays', x.id));
+    toast('Deleted ' + fmt(x.amount) + ' from ' + mLabel(x.member), () => run(store.set('pastpays', x.id, d)));
+    return;
+  }
+  if (a === 'edit') {
+    closePP(); resetPast(); editingR = r; rOpen = true; gate();
+    $('rname').value = r.name; $('rdate').value = r.date; $('rshare').value = r.share || ''; $('rspent').value = r.spent; $('rnote').value = r.note || '';
+    $('rcol').value = tracked(r) ? '' : r.collected;
+    buildMem(r);
+    $('rsave').textContent = 'Save changes'; showExcess();
+    $('rform').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('rname').focus({ preventScroll: true });
+    return;
+  }
+  if (a === 'del') {
+    const d = Object.assign({}, r); delete d.id;
+    const pays = fPays(r.id).map(x => { const c = Object.assign({}, x); delete c.id; return [x.id, c]; });
+    if (editingR && editingR.id === r.id) resetPast();
+    if (ppFund === r.id) closePP();
+    await run(store.del('past', r.id));
+    for (const [pid] of pays) await run(store.del('pastpays', pid));
+    toast('Deleted ' + r.name + (pays.length ? ' and ' + pays.length + (pays.length === 1 ? ' payment' : ' payments') : ''), async () => {
+      await run(store.set('past', r.id, d));
+      for (const [pid, c] of pays) await run(store.set('pastpays', pid, c));
+    });
+  }
+});
+
+// ----- GCash: settings -----
+let gQr = '', gTarget = null;
+const setG = d => { gcash = { name: typeof d.name === 'string' ? d.name.slice(0, 60) : '', number: typeof d.number === 'string' ? d.number.slice(0, 20) : '', qr: okImg(d.qr) ? d.qr : '' }; };
+function showGQr() { $('gqrprev').hidden = !gQr; if (gQr) $('gqrimg').src = gQr; else $('gqrimg').removeAttribute('src'); }
+function shrinkQr(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let side = 900, q = 0.92, out = '';
+      for (let i = 0; i < 6; i++) {
+        const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 600000) return ok(out);
+        side = Math.round(side * 0.8); q = Math.max(0.7, q - 0.05);
+      }
+      out.length < 900000 ? ok(out) : bad(new Error('too big'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('not an image')); };
+    img.src = url;
+  });
+}
+$('gqr').addEventListener('change', async () => {
+  const f = $('gqr').files && $('gqr').files[0]; if (!f) return;
+  try { gQr = await shrinkQr(f); showGQr(); } catch (e) { toast('That picture could not be read. Try a screenshot of your GCash QR.'); $('gqr').value = ''; }
+});
+$('gqrrm').addEventListener('click', () => { gQr = ''; $('gqr').value = ''; showGQr(); });
+
+// ----- GCash: member pays -----
+function owed(t, m) {
+  if (t === 'current') return r2(need() - paidBy(m));
+  const r = S.past.find(x => x.id === t); return r ? r2(r.share - fPaid(r.id, m)) : 0;
+}
+function gFill() {
+  const m = $('gwho').value, t = gTarget, left = owed(t, m), w = pend(t, m), due = r2(Math.max(0, left - w));
+  const fname = t === 'current' ? (meta.name || 'the group fund') : ((S.past.find(x => x.id === t) || {}).name || 'a previous fund');
+  $('gsent').value = due > 0 ? due : '';
+  $('gamt').textContent = fmt(due > 0 ? due : 0);
+  $('gfor').textContent = 'For ' + fname + (m ? ' \u00b7 ' + mLabel(m) + ' still owes ' + fmt(Math.max(0, left)) + (w > 0 ? ' (' + fmt(w) + ' already sent, waiting for confirmation)' : '') : '');
+  $('gerr').textContent = '';
+}
+function openG(t, m) {
+  if (!hasG()) return toast('The treasurer has not added GCash details yet.');
+  gTarget = t;
+  const r = t === 'current' ? null : S.past.find(x => x.id === t);
+  if (t !== 'current' && !r) return;
+  const ids = (r ? fMembers(r) : members().map(x => x.id)).filter(id => S.members.some(x => x.id === id));
+  $('gwho').innerHTML = ids.map(id => '<option value="' + esc(id) + '">' + esc(mLabel(id)) + '</option>').join('');
+  $('gwho').value = ids.includes(m) ? m : (ids[0] || '');
+  $('gnm').textContent = gcash.name || 'Treasurer';
+  $('gno').textContent = gcash.number || '';
+  $('gcopy').hidden = !gcash.number;
+  $('gqrshow').hidden = !gcash.qr; $('gsave').hidden = !gcash.qr;
+  if (gcash.qr) { $('gqrshow').src = gcash.qr; $('gsave').href = gcash.qr; }
+  $('gref').value = ''; $('gok').disabled = false; $('grcpt').value = ''; gStat('Optional. The screenshot is read on your phone and is not uploaded. You can also type the details below.', '');
+  $('gstep').hidden = false; $('gdone').hidden = true;
+  gFill();
+  $('gpay').hidden = false; document.body.style.overflow = 'hidden';
+  $('gclose').focus();
+}
+function closeG() { $('gpay').hidden = true; document.body.style.overflow = ''; gTarget = null; }
+$('gclose').addEventListener('click', closeG);
+$('gdclose').addEventListener('click', closeG);
+$('gpay').addEventListener('click', e => { if (e.target.id === 'gpay') closeG(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gpay').hidden) closeG(); });
+$('gwho').addEventListener('change', gFill);
+$('gsent').addEventListener('input', () => { const v = num($('gsent').value); $('gamt').textContent = fmt(v > 0 ? v : 0); $('gerr').textContent = ''; });
+$('gref').addEventListener('input', () => $('gerr').textContent = '');
+$('gcopy').addEventListener('click', () => {
+  navigator.clipboard.writeText(gcash.number.replace(/\s+/g, '')).then(() => toast('GCash number copied'), () => toast('Copy was blocked. Type the number instead.'));
+});
+$('gok').addEventListener('click', async () => {
+  if (!store || !gTarget) return;
+  const m = $('gwho').value, a = num($('gsent').value), ref = $('gref').value.replace(/[\s-]/g, '');
+  if (!m) { $('gerr').textContent = 'Pick your name.'; return; }
+  if (!(a > 0)) { $('gerr').textContent = 'Enter the amount you sent.'; $('gsent').focus(); return; }
+  if (a > 100000) { $('gerr').textContent = 'That amount is too large.'; return; }
+  if (!/^[0-9A-Za-z]{6,30}$/.test(ref)) { $('gerr').textContent = 'Type the Ref. No. from your GCash receipt (numbers only).'; $('gref').focus(); return; }
+  if (S.claims.some(c => c.ref === ref)) { $('gerr').textContent = 'This reference number was already sent. Wait for the treasurer to confirm it.'; return; }
+  if (refUsed(ref)) { $('gerr').textContent = 'This reference number was already confirmed for an earlier payment.'; return; }
+  const data = { target: gTarget, member: m, amount: r2(a), ref, created: Date.now(), status: 'pending' };
+  $('gok').disabled = true;
+  try {
+    await store.set('claims', newId(), data);
+    $('gdmsg').textContent = fmt(data.amount) + ' from ' + mLabel(m) + ' (Ref. ' + ref + '). The treasurer will check their GCash and confirm it, then it shows as paid here.';
+    $('gstep').hidden = true; $('gdone').hidden = false; $('gdclose').focus();
+  } catch (e) {
+    $('gok').disabled = false;
+    $('gerr').textContent = e && e.code === 'permission-denied'
+      ? 'The treasurer still needs to switch this on in Firebase. Please tell them, and keep your Ref. No.'
+      : 'Could not send. Check your internet and try again.';
+  }
+});
+
+// ----- read a GCash receipt screenshot (on the phone, nothing is uploaded) -----
+const refUsed = ref => S.contribs.some(x => x.ref === ref) || S.pastpays.some(x => x.ref === ref);
+const fmtRef = r => r.length === 13 ? r.slice(0, 4) + ' ' + r.slice(4, 7) + ' ' + r.slice(7) : r;
+function gStat(msg, cls) { $('gstat').textContent = msg; $('gstat').className = 'meta' + (cls ? ' ' + cls : ''); }
+let ocrLib = null, ocrWorker = null;
+function loadOcr() {
+  if (!ocrLib) ocrLib = new Promise((ok, bad) => {
+    if (self.Tesseract) return ok(self.Tesseract);
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+    sc.onload = () => self.Tesseract ? ok(self.Tesseract) : bad(new Error('no library'));
+    sc.onerror = () => bad(new Error('load failed'));
+    document.head.appendChild(sc);
+  }).catch(e => { ocrLib = null; throw e; });
+  return ocrLib;
+}
+function prepImg(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const w = img.naturalWidth, k = w > 1400 ? 1400 / w : w < 900 ? 900 / w : 1;
+      const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      ok(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('not an image')); };
+    img.src = url;
+  });
+}
+function parseReceipt(text) {
+  const lines = text.split(/\n+/).map(x => x.trim()).filter(Boolean), all = lines.join('\n');
+  let ref = '';
+  const r1 = all.match(/Ref[^\d\n]{0,14}(\d{4}\s?\d{3}\s?\d{6})(?!\d)/i);
+  if (r1) ref = r1[1].replace(/\D/g, '');
+  if (!ref) { const r2_ = all.match(/Ref(?:erence)?\.?\s*(?:No\.?|Number|#)?\s*[:.]?\s*((?:\d[\s-]?){8,15}\d)/i); if (r2_) ref = r2_[1].replace(/\D/g, ''); }
+  if (!ref) { const r3 = all.match(/(?<!\d)(\d{4}\s\d{3}\s\d{6})(?!\d)/); if (r3) ref = r3[1].replace(/\D/g, ''); }
+  const money = x => { const out = [], re = /(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/g; let m; while ((m = re.exec(x))) out.push(parseFloat(m[1].replace(/,/g, '') + '.' + m[2])); return out; };
+  let amount = 0;
+  for (const key of [/total\s*amount/i, /amount\s*sent/i, /\bamount\b/i, /\btotal\b/i]) {
+    const ln = lines.find(l => key.test(l) && money(l).length);
+    if (ln) { amount = money(ln).pop(); break; }
+  }
+  if (!amount) { const v = money(all); if (v.length) amount = Math.max(...v); }
+  return { ref: ref.length >= 8 && ref.length <= 16 ? ref : '', amount: amount > 0 && amount <= 100000 ? r2(amount) : 0, gcash: /g\s?cash/i.test(all) };
+}
+$('grbtn').addEventListener('click', () => $('grcpt').click());
+$('grcpt').addEventListener('change', async () => {
+  const f = $('grcpt').files && $('grcpt').files[0]; if (!f) return;
+  $('grbtn').disabled = true; $('gref').value = ''; gFill();
+  gStat('Reading your receipt\u2026 The first time can take a little while.', '');
+  try {
+    const T = await loadOcr();
+    if (!ocrWorker) ocrWorker = await T.createWorker('eng').catch(e => { throw e; });
+    const { data } = await ocrWorker.recognize(await prepImg(f));
+    const r = parseReceipt((data && data.text) || '');
+    if (r.amount) { $('gsent').value = r.amount; $('gamt').textContent = fmt(r.amount); }
+    if (r.ref) $('gref').value = fmtRef(r.ref);
+    const m = $('gwho').value, left = gTarget ? owed(gTarget, m) - pend(gTarget, m) : 0;
+    if (r.ref && r.amount) {
+      let msg = 'Read from your receipt: ' + fmt(r.amount) + ', Ref. No. ' + fmtRef(r.ref) + '. Check they match your receipt.';
+      if (left > 0.004 && Math.abs(r.amount - left) > 0.004) msg += ' You owe ' + fmt(left) + (r.amount < left ? ', so this counts as a part payment.' : '.');
+      if (!r.gcash) msg += ' This does not look like a GCash receipt, so please double-check.';
+      gStat(msg, r.gcash ? 'ok' : 'warn');
+    } else if (r.ref || r.amount) {
+      gStat('Only part of it could be read: ' + (r.amount ? 'the amount ' + fmt(r.amount) : 'the Ref. No. ' + fmtRef(r.ref)) + '. Type the ' + (r.amount ? 'Ref. No.' : 'amount') + ' below.', 'warn');
+    } else {
+      gStat('The amount and Ref. No. could not be read from that picture. Try a clearer screenshot of the GCash receipt, or type them below.', 'warn');
+    }
+    if (r.ref && (S.claims.some(c => c.ref === r.ref) || refUsed(r.ref))) $('gerr').textContent = 'This Ref. No. was already sent before. Each GCash payment can only be counted once.';
+  } catch (e) {
+    gStat('Could not read the receipt here (check your internet). Type the amount and Ref. No. below instead.', 'warn');
+  }
+  $('grbtn').disabled = false; $('grcpt').value = '';
+});
+
+// ----- GCash: treasurer confirms -----
+const atLabel = ms => new Date(ms).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dayOf = ms => { const d = new Date(ms || Date.now()); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+function renderClaims() {
+  const cs = S.claims.slice().sort((a, b) => a.created - b.created);
+  $('claimsp').hidden = !(canWrite === true && allLoaded() && cs.length);
+  if ($('claimsp').hidden) return;
+  $('clh').textContent = cs.length + (cs.length === 1 ? ' GCash payment' : ' GCash payments') + ' waiting for confirmation';
+  $('clist').innerHTML = cs.map(c => {
+    const f = c.target === 'current' ? null : S.past.find(x => x.id === c.target);
+    const okT = c.target === 'current' || !!f, okM = S.members.some(x => x.id === c.member);
+    const forN = c.target === 'current' ? (meta.name || 'Current fund') + ' (current)' : (f ? f.name : 'a deleted previous fund');
+    return '<div class="row2" data-c="' + esc(c.id) + '"><div><div class="nm">' + esc(mLabel(c.member)) + '</div><div class="meta">For ' + esc(forN) + ' \u00b7 Ref. ' + esc(c.ref) + ' \u00b7 ' + esc(atLabel(c.created)) + '</div></div>' +
+      '<div class="am pos">+' + esc(fmt(c.amount)) + '</div><div class="ia"><button type="button" class="p" data-a="ok"' + (okT && okM ? '' : ' disabled') + '>Confirm</button><button type="button" data-a="no">Reject</button></div></div>';
+  }).join('');
+}
+$('clist').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !store || canWrite !== true) return;
+  const c = S.claims.find(x => x.id === b.closest('[data-c]').dataset.c); if (!c) return;
+  const cd = Object.assign({}, c); delete cd.id;
+  if (b.dataset.a === 'no') {
+    await run(store.del('claims', c.id));
+    toast('Rejected ' + fmt(c.amount) + ' from ' + mLabel(c.member), () => run(store.set('claims', c.id, cd)));
+    return;
+  }
+  b.disabled = true;
+  const pid = newId(), date = dayOf(c.created);
+  const coll = c.target === 'current' ? 'contribs' : 'pastpays';
+  const pay = c.target === 'current'
+    ? { member: c.member, amount: c.amount, date, note: 'Ref. ' + c.ref, method: 'GCash', ref: c.ref, created: Date.now(), by: me }
+    : { fund: c.target, member: c.member, amount: c.amount, date, method: 'GCash', note: 'Ref. ' + c.ref, ref: c.ref, created: Date.now(), by: me };
+  if (!(await run(store.set(coll, pid, pay)))) { b.disabled = false; return; }
+  await run(store.del('claims', c.id));
+  const left = owed(c.target, c.member);
+  toast('Confirmed ' + fmt(c.amount) + ' from ' + mLabel(c.member) + '. ' + (left > 0.004 ? 'Still ' + fmt(left) + ' short.' : 'Paid in full.'), async () => {
+    await run(store.del(coll, pid)); await run(store.set('claims', c.id, cd));
+  });
+});
+
+// ----- borrowed money -----
+let nOpen = false, editingN = null, kLoan = null;
+function renderLoans() {
+  const ls = S.loans.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+  const open = ls.filter(l => lLeft(l) > 0.004), done = ls.filter(l => lLeft(l) <= 0.004);
+  const owed = r2(open.reduce((t, l) => t + lLeft(l), 0)), lent = r2(ls.reduce((t, l) => t + l.amount, 0)), back = r2(ls.reduce((t, l) => t + Math.min(l.amount, lPaid(l.id)), 0));
+  $('tcL').textContent = open.length ? String(open.length) : '';
+  $('lsum').textContent = open.length ? fmt(owed) + ' not yet paid back' : '';
+  if (!allLoaded()) { $('llist').innerHTML = '<p class="empty">Loading\u2026</p>'; return; }
+  if (!ls.length) { $('llist').innerHTML = '<div class="empty"><b>Nobody has borrowed money</b>When someone borrows from the fund, add it here. It is taken out of the money on hand until it is paid back.</div>'; return; }
+  const td = today();
+  const row = l => {
+    const pd = lPaid(l.id), left = lLeft(l), late = left > 0.004 && l.due && l.due < td, pct = Math.min(100, pd / l.amount * 100);
+    const reps = S.repays.filter(x => x.loan === l.id).sort((a, b) => a.date.localeCompare(b.date) || (a.created || 0) - (b.created || 0));
+    return '<div class="row2" data-l="' + esc(l.id) + '"><div><div class="nm">' + esc(lName(l)) + (late ? '<span class="tag late">Overdue</span>' : '') + '</div>' +
+      '<div class="meta">Borrowed ' + esc(fmt(l.amount)) + ' on ' + esc(dayLabel(l.date)) + ' \u00b7 from ' + esc(fundName(l.from)) + (l.due ? ' \u00b7 pay back by ' + esc(dayLabel(l.due)) : '') + '</div>' +
+      (l.note ? '<div class="meta">' + esc(l.note) + '</div>' : '') +
+      '<div class="mbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      reps.map(x => '<div class="rp" data-rp="' + esc(x.id) + '"><span class="meta">Paid back ' + esc(fmt(x.amount)) + ' on ' + esc(dayLabel(x.date)) + (x.method ? ' \u00b7 ' + esc(x.method) : '') + (x.note ? ' \u00b7 ' + esc(x.note) : '') + '</span>' +
+        (canWrite !== false ? '<button type="button" data-a="delrp">Delete</button>' : '') + '</div>').join('') + '</div>' +
+      '<div><div class="am ' + (left > 0.004 ? 'exp' : 'pos') + '">' + (left > 0.004 ? esc(fmt(left)) : 'Paid back \u2713') + '</div><div class="st">' + (left > 0.004 ? '<span class="mute">still owed</span>' : '') + '</div></div>' +
+      (canWrite !== false ? '<div class="ia">' + (left > 0.004 ? '<button type="button" class="p" data-a="pay">Record payback</button>' : '') + '<button type="button" data-a="edit">Edit</button><button type="button" data-a="del">Delete</button></div>' : '') + '</div>';
+  };
+  $('llist').innerHTML = '<div class="xs"><span>Not yet paid back</span><b class="' + (owed > 0 ? 'exp' : 'pos') + '">' + esc(fmt(owed)) + '</b>' +
+    '<span>Lent ' + esc(fmt(lent)) + ' \u00b7 Paid back ' + esc(fmt(back)) + '</span>' +
+    '<span class="why">Borrowed money is taken out of the money on hand until it is paid back.</span></div>' +
+    '<h3 class="grp"><span>Not yet paid back</span><span>' + open.length + (open.length === 1 ? ' person' : ' people') + '</span></h3>' +
+    (open.length ? open.map(row).join('') : '<p class="meta grpe">Everyone has paid back \u2713</p>') +
+    '<h3 class="grp"><span>Paid back</span><span>' + done.length + '</span></h3>' +
+    (done.length ? done.map(row).join('') : '<p class="meta grpe">Nothing paid back yet.</p>');
+}
+function fillLoanForm() {
+  const cur = $('nwho').value;
+  $('nwho').innerHTML = '<option value="">Choose a name</option>' + members().map(m => '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>').join('') + '<option value="__other">Someone else (type the name)</option>';
+  if ([...$('nwho').options].some(o => o.value === cur)) $('nwho').value = cur;
+  const f = $('nfrom').value;
+  $('nfrom').innerHTML = '<option value="current">' + esc(meta.name || 'Current fund') + ' (current)</option>' + S.past.map(r => '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (previous fund)</option>').join('');
+  if ([...$('nfrom').options].some(o => o.value === f)) $('nfrom').value = f;
+  $('notherw').hidden = $('nwho').value !== '__other';
+}
+function resetLoan() {
+  editingN = null; ['namt', 'nnote', 'nother', 'ndue'].forEach(i => $(i).value = ''); $('ndate').value = today();
+  fillLoanForm(); $('nwho').value = ''; $('nfrom').value = 'current'; $('notherw').hidden = true;
+  $('nsave').textContent = 'Add borrowed money'; $('nerr').textContent = ''; nOpen = false; gate();
+}
+$('nwho').addEventListener('change', () => { $('notherw').hidden = $('nwho').value !== '__other'; $('nerr').textContent = ''; if ($('nwho').value === '__other') $('nother').focus(); });
+['namt', 'nother'].forEach(i => $(i).addEventListener('input', () => $('nerr').textContent = ''));
+$('nopen').addEventListener('click', () => { closeK(); resetLoan(); nOpen = true; gate(); $('nwho').focus(); });
+$('ncancel').addEventListener('click', resetLoan);
+$('nform').addEventListener('submit', async e => {
+  e.preventDefault(); if (!store) return;
+  const w = $('nwho').value, other = $('nother').value.trim(), a = num($('namt').value), d = $('ndate').value, due = $('ndue').value;
+  if (!w) { $('nerr').textContent = 'Choose who borrowed.'; $('nwho').focus(); return; }
+  if (w === '__other' && !other) { $('nerr').textContent = 'Type the name of who borrowed.'; $('nother').focus(); return; }
+  if (!(a > 0)) { $('nerr').textContent = 'Enter how much was borrowed.'; $('namt').focus(); return; }
+  if (!isDate(d)) { $('nerr').textContent = 'Pick the date it was borrowed.'; return; }
+  if (due && due < d) { $('nerr').textContent = 'The pay-back date is before the date borrowed.'; return; }
+  const wasEdit = editingN, id = wasEdit ? wasEdit.id : newId();
+  if (wasEdit && r2(a) < lPaid(id) - 0.004) { $('nerr').textContent = 'This is less than what was already paid back (' + fmt(lPaid(id)) + ').'; return; }
+  const who = w === '__other' ? '' : w;
+  const data = { who, name: (who ? mName(who) : other).slice(0, 40), amount: r2(a), date: d, from: $('nfrom').value || 'current', due: due || '', note: $('nnote').value.trim().slice(0, 100) };
+  if (!wasEdit) Object.assign(data, { created: Date.now(), by: me });
+  resetLoan();
+  if (await run(wasEdit ? store.patch('loans', id, data) : store.set('loans', id, data)))
+    toast((wasEdit ? 'Updated. ' : data.name + ' borrowed ' + fmt(data.amount) + '. ') + sgn(totals().hand) + ' now on hand.');
+});
+function openK(l) {
+  resetLoan(); kLoan = l.id;
+  const left = lLeft(l);
+  $('kph').textContent = lName(l) + ' pays back (' + fmt(left) + ' still owed)';
+  $('kamt').value = left > 0 ? left : ''; $('kdate').value = today(); $('knote').value = ''; $('kerr').textContent = '';
+  $('kpay').hidden = false;
+  $('kpay').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('kamt').focus({ preventScroll: true });
+}
+function closeK() { kLoan = null; $('kpay').hidden = true; }
+$('kcancel').addEventListener('click', closeK);
+$('kamt').addEventListener('input', () => $('kerr').textContent = '');
+$('kok').addEventListener('click', async () => {
+  const l = S.loans.find(x => x.id === kLoan); if (!l || !store) return closeK();
+  const a = num($('kamt').value), d = $('kdate').value;
+  if (!(a > 0)) { $('kerr').textContent = 'Enter an amount above 0.'; $('kamt').focus(); return; }
+  if (!isDate(d)) { $('kerr').textContent = 'Pick a date.'; return; }
+  if (a > lLeft(l) + 0.004) { $('kerr').textContent = 'That is more than the ' + fmt(lLeft(l)) + ' still owed.'; return; }
+  const data = { loan: l.id, amount: r2(a), date: d, method: $('kmeth').value, note: $('knote').value.trim().slice(0, 80), created: Date.now(), by: me };
+  closeK();
+  if (await run(store.set('repays', newId(), data))) {
+    const left = lLeft(l);
+    toast(lName(l) + ' paid back ' + fmt(data.amount) + ' (' + data.method + '). ' + (left > 0.004 ? 'Still owes ' + fmt(left) + '.' : 'Fully paid back.'));
+  }
+});
+['kamt', 'knote'].forEach(i => $(i).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('kok').click(); } }));
+$('llist').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || !store || canWrite === false) return;
+  const l = S.loans.find(x => x.id === b.closest('[data-l]').dataset.l); if (!l) return;
+  const a = b.dataset.a;
+  if (a === 'pay') return openK(l);
+  if (a === 'delrp') {
+    const x = S.repays.find(y => y.id === b.closest('[data-rp]').dataset.rp); if (!x) return;
+    const d = Object.assign({}, x); delete d.id;
+    run(store.del('repays', x.id));
+    toast('Deleted payback of ' + fmt(x.amount), () => run(store.set('repays', x.id, d)));
+    return;
+  }
+  if (a === 'edit') {
+    closeK(); resetLoan(); editingN = l; nOpen = true; gate(); fillLoanForm();
+    if (l.who && S.members.some(m => m.id === l.who)) { $('nwho').value = l.who; $('notherw').hidden = true; }
+    else { $('nwho').value = '__other'; $('nother').value = l.name || ''; $('notherw').hidden = false; }
+    $('namt').value = l.amount; $('ndate').value = l.date; $('ndue').value = l.due || ''; $('nnote').value = l.note || '';
+    $('nfrom').value = [...$('nfrom').options].some(o => o.value === l.from) ? l.from : 'current';
+    $('nsave').textContent = 'Save changes';
+    $('nform').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (a === 'del') {
+    const d = Object.assign({}, l); delete d.id;
+    const reps = S.repays.filter(x => x.loan === l.id).map(x => { const c = Object.assign({}, x); delete c.id; return [x.id, c]; });
+    if (editingN && editingN.id === l.id) resetLoan();
+    if (kLoan === l.id) closeK();
+    await run(store.del('loans', l.id));
+    for (const [rid] of reps) await run(store.del('repays', rid));
+    toast('Deleted ' + lName(l) + '\u2019s ' + fmt(l.amount), async () => {
+      await run(store.set('loans', l.id, d));
+      for (const [rid, c] of reps) await run(store.set('repays', rid, c));
+    });
+  }
+});
+
+const TABS = ['members', 'given', 'purchases', 'past', 'loans'];
+function showTab(t, remember) {
+  if (!TABS.includes(t)) t = 'members';
+  tab = t;
+  for (const k of TABS) { $('sec-' + k).hidden = k !== t; $('tab-' + k).setAttribute('aria-selected', String(k === t)); }
+  if (remember) { try { history.replaceState(null, '', '#' + t); } catch (e) {} }
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) showTab(b.dataset.t, true); });
+addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+$('aopen').addEventListener('click', () => { aOpen = true; gate(); $('aname').focus(); });
+$('acancel').addEventListener('click', () => { aOpen = false; $('aname').value = ''; $('ashare').value = ''; $('aerr').textContent = ''; gate(); });
+$('bopen').addEventListener('click', () => { resetBuy(); bOpen = true; gate(); $('bitem').focus(); });
+
+const okImg = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+function clearPhoto() { photo = null; photoChanged = false; $('bphoto').value = ''; $('bprev').hidden = true; $('bimg').removeAttribute('src'); }
+function showPhoto(src, info) {
+  $('bimg').hidden = !src;
+  if (src) $('bimg').src = src; else $('bimg').removeAttribute('src');
+  $('bpinfo').textContent = src ? (info || '') : 'Loading the current receipt…';
+  $('bprev').hidden = false;
+}
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let side = 1280, q = 0.72, out = '';
+      for (let i = 0; i < 8; i++) {
+        const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 700000) return ok(out);
+        side = Math.round(side * 0.8); q = Math.max(0.45, q - 0.07);
+      }
+      if (out.length < 900000) ok(out); else bad(new Error('too big'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('not an image')); };
+    img.src = url;
+  });
+}
+$('bphoto').addEventListener('change', async () => {
+  const f = $('bphoto').files && $('bphoto').files[0]; if (!f) return;
+  $('berr').textContent = ''; $('bsave').disabled = true;
+  try { photo = await shrink(f); photoChanged = true; showPhoto(photo, 'Ready to save (' + Math.round(photo.length * 0.75 / 1024) + ' KB)'); }
+  catch (e) { $('berr').textContent = 'That photo could not be read. Try another picture (JPG or PNG).'; $('bphoto').value = ''; }
+  $('bsave').disabled = !store || canWrite === false;
+});
+$('bphrm').addEventListener('click', () => { photo = null; photoChanged = true; $('bphoto').value = ''; $('bprev').hidden = true; });
+
+async function loadReceipt(id) {
+  if (rcache[id]) return rcache[id];
+  try { const d = await store.get('receipts', id); if (d && okImg(d.img)) return (rcache[id] = d.img); } catch (e) {}
+  return null;
+}
+async function openReceipt(it) {
+  $('viewer').hidden = false; $('vimg').hidden = true; $('vcap').textContent = 'Loading receipt…';
+  const src = await loadReceipt(it.id);
+  if ($('viewer').hidden) return;
+  if (src) { $('vimg').src = src; $('vimg').hidden = false; $('vcap').textContent = it.item + ' · ' + dayLabel(it.date) + ' · ' + fmt(bTotal(it)); }
+  else $('vcap').textContent = 'This receipt could not be loaded. Check your internet and try again.';
+}
+$('vclose').addEventListener('click', () => { $('viewer').hidden = true; });
+$('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') $('viewer').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) $('viewer').hidden = true; });
+
+function csv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const out = [[meta.name || 'Group project fund'], ['Each member gives', need().toFixed(2)], [], ['MEMBERS'], ['No.', 'Name', 'Should give', 'Given', 'Short']];
+  members().forEach((m, i) => { const p = paidBy(m.id); out.push([i + 1, m.name, need().toFixed(2), p.toFixed(2), Math.max(0, need() - p).toFixed(2)]); });
+  out.push([], ['MONEY GIVEN'], ['Date', 'Member', 'Amount', 'Method', 'Note']);
+  S.contribs.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(c => out.push([c.date, mName(c.member), c.amount.toFixed(2), c.method || '', c.note || '']));
+  out.push([], ['PURCHASES'], ['Date', 'Item', 'Qty', 'Price each', 'Total', 'Bought by', 'Note', 'Receipt photo']);
+  S.buys.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(b => out.push([b.date, b.item, b.qty, b.price.toFixed(2), bTotal(b).toFixed(2), mName(b.by), b.note || '', b.hasReceipt ? 'yes' : '']));
+  if (S.past.length) {
+    const ps = S.past.slice().sort((a, b) => a.date.localeCompare(b.date));
+    out.push([], ['PREVIOUS FUNDS (added to money on hand)'], ['Date', 'Fund', 'Each member gives', 'Collected', 'Spent', 'Excess (change)', 'Still unpaid', 'Note']);
+    ps.forEach(r => out.push([r.date, r.name, r.share ? r.share.toFixed(2) : '', fCol(r).toFixed(2), r.spent.toFixed(2), rLeft(r).toFixed(2), fShort(r).toFixed(2), r.note || '']));
+    const tr = ps.filter(tracked);
+    if (tr.length) {
+      out.push([], ['PREVIOUS FUNDS: WHO PAID'], ['Fund', 'Member', 'Should give', 'Paid', 'Short', 'Status']);
+      tr.forEach(r => fMembers(r).forEach(m => { const pd = fPaid(r.id, m), sh = Math.max(0, r.share - pd); out.push([r.name, mLabel(m), r.share.toFixed(2), pd.toFixed(2), sh.toFixed(2), sh > 0.004 ? 'Not yet full' : 'Paid in full']); }));
+    }
+    if (S.pastpays.length) {
+      out.push([], ['PREVIOUS FUNDS: PAYMENTS'], ['Date', 'Fund', 'Member', 'Amount', 'Method', 'Note']);
+      S.pastpays.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(x => { const f = S.past.find(r => r.id === x.fund); out.push([x.date, f ? f.name : 'Deleted fund', mLabel(x.member), x.amount.toFixed(2), x.method || '', x.note || '']); });
+    }
+  }
+  if (S.loans.length) {
+    out.push([], ['BORROWED MONEY'], ['Date borrowed', 'Who', 'Taken from', 'Amount', 'Paid back', 'Still owed', 'Pay back by', 'Note']);
+    S.loans.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(l => out.push([l.date, lName(l), fundName(l.from), l.amount.toFixed(2), lPaid(l.id).toFixed(2), Math.max(0, lLeft(l)).toFixed(2), l.due || '', l.note || '']));
+    if (S.repays.length) {
+      out.push([], ['BORROWED MONEY: PAYBACKS'], ['Date', 'Who', 'Amount', 'Method', 'Note']);
+      S.repays.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(x => { const l = S.loans.find(y => y.id === x.loan); out.push([x.date, l ? lName(l) : 'Deleted', x.amount.toFixed(2), x.method || '', x.note || '']); });
+    }
+  }
+  const t = totals();
+  out.push([], ['Collected (current fund)', t.col.toFixed(2)], ['From previous funds (collected minus spent)', t.prevGross.toFixed(2)], ['Spent (current fund)', t.spent.toFixed(2)], ['Lent out (not yet paid back)', t.lent.toFixed(2)], ['Money on hand', t.hand.toFixed(2)], ['Not yet collected', t.due.toFixed(2)]);
+  return out.map(r => r.map(q).join(',')).join('\n');
+}
+$('copy').addEventListener('click', () => {
+  if (!S.members.length && !S.buys.length && !S.past.length && !S.loans.length) return toast('Nothing to copy yet');
+  navigator.clipboard.writeText(csv()).then(() => toast('Copied. Paste into Excel or Google Sheets.'), () => toast('Copy was blocked by the browser.'));
+});
+
+
+const clean = {
+  members: d => typeof d.name === 'string' && d.name ? Object.assign({}, d, { share: Number(d.share) > 0 ? Number(d.share) : 0 }) : null,
+  contribs: d => typeof d.member === 'string' && typeof d.amount === 'number' && isFinite(d.amount) && isDate(d.date) ? Object.assign({}, d) : null,
+  buys: d => typeof d.item === 'string' && isDate(d.date) && isFinite(Number(d.price)) ? Object.assign({}, d, { price: Number(d.price), qty: Math.max(1, Number(d.qty) || 1) }) : null,
+  past: d => typeof d.name === 'string' && d.name && isDate(d.date) ? Object.assign({}, d, {
+    spent: Number(d.spent) > 0 ? Number(d.spent) : 0, collected: Number(d.collected) > 0 ? Number(d.collected) : 0,
+    share: Number(d.share) > 0 ? Number(d.share) : 0, members: Array.isArray(d.members) ? d.members.filter(x => typeof x === 'string') : [] }) : null,
+  loans: d => typeof d.who === 'string' && typeof d.amount === 'number' && isFinite(d.amount) && d.amount > 0 && isDate(d.date) ? Object.assign({}, d, { from: typeof d.from === 'string' && d.from ? d.from : 'current', due: isDate(d.due) ? d.due : '', name: typeof d.name === 'string' ? d.name : '' }) : null,
+  repays: d => typeof d.loan === 'string' && typeof d.amount === 'number' && isFinite(d.amount) && d.amount > 0 && isDate(d.date) ? Object.assign({}, d) : null,
+  claims: d => typeof d.member === 'string' && typeof d.target === 'string' && typeof d.ref === 'string' && typeof d.amount === 'number' && isFinite(d.amount) && d.amount > 0 ? Object.assign({}, d, { created: Number(d.created) || 0 }) : null,
+  pastpays: d => typeof d.fund === 'string' && typeof d.member === 'string' && typeof d.amount === 'number' && isFinite(d.amount) && isDate(d.date) ? Object.assign({}, d) : null
+};
+const take = (k, docs) => docs.map(([id, d]) => { const v = clean[k](d || {}); return v ? Object.assign({}, v, { id }) : null; }).filter(Boolean);
+const setMeta = d => { meta = { name: typeof d.name === 'string' ? d.name : '', share: Number(d.share) > 0 ? Number(d.share) : 0 }; };
+
+function useLocal(msg) {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  for (const k of ['members', 'contribs', 'buys', 'past', 'pastpays', 'claims', 'loans', 'repays']) S[k] = take(k, (raw[k] || []).map(d => [d.id, d]));
+  if (raw.meta) setMeta(raw.meta);
+  if (raw.gcash) setG(raw.gcash);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ meta, gcash }, S))); } catch (e) {} };
+  const put = (k, id, d) => { if (k === 'meta') { if (id === 'gcash') setG(d); else setMeta(d); } else S[k] = S[k].filter(x => x.id !== id).concat(take(k, [[id, d]])); save(); render(); };
+  let R = {};
+  try { R = JSON.parse(localStorage.getItem(KEY + '-r') || '{}'); } catch (e) {}
+  const saveR = () => { try { localStorage.setItem(KEY + '-r', JSON.stringify(R)); } catch (e) {} };
+  store = {
+    get: async (k, id) => k === 'receipts' ? (R[id] || null) : null,
+    set: async (k, id, d) => { if (k === 'receipts') { R[id] = d; saveR(); return; } put(k, id, d); },
+    patch: async (k, id, d) => { const o = S[k].find(x => x.id === id); if (o) { const n = Object.assign({}, o, d); delete n.id; put(k, id, n); } },
+    del: async (k, id) => { if (k === 'receipts') { delete R[id]; saveR(); return; } S[k] = S[k].filter(x => x.id !== id); save(); render(); }
+  };
+  loaded = ALL_LOADED();
+  $('ro').hidden = false; $('ro').textContent = msg;
+  render();
+}
+
+let auth = null, importDismissed = false;
+
+const IMPORT = {
+  meta: { name: '', share: 2000 },
+  members: [['Jay Maroto', 1000, ''], ['Eva regulacion', 1000, 'Given when added'], ['Charles Encarnacion', 500, 'Given when added'], ['Antonio sagadal', 1000, 'Given when added']],
+  buys: [{ item: 'flywood', qty: 1, price: 450, date: '2026-12-20', by: '', note: '' }]
+};
+function showImport() {
+  const empty = allLoaded() && !S.members.length && !S.contribs.length && !S.buys.length && !S.past.length;
+  $('importp').hidden = !(canWrite === true && empty && !importDismissed && auth);
+}
+$('impno').addEventListener('click', () => { importDismissed = true; showImport(); });
+$('impok').addEventListener('click', async () => {
+  $('impok').disabled = true; importDismissed = true; showImport();
+  let order = Date.now();
+  if (!meta.share) await run(store.set('meta', 'project', IMPORT.meta));
+  for (const [name, given, note] of IMPORT.members) {
+    const id = newId();
+    if (await run(store.set('members', id, { name, order: order++, created: Date.now(), by: me })) && given > 0)
+      await run(store.set('contribs', newId(), { member: id, amount: given, date: '2026-12-20', note, created: Date.now(), by: me }));
+  }
+  for (const b of IMPORT.buys) await run(store.set('buys', newId(), Object.assign({ created: Date.now(), addedBy: me }, b)));
+  toast('Imported your fund');
+});
+
+function showWho(u) {
+  $('who').hidden = !u;
+  $('who').textContent = u ? (u.email || 'Logged in') : '';
+  $('loginBtn').textContent = u ? 'Log out' : 'Treasurer login';
+}
+$('loginBtn').addEventListener('click', () => {
+  if (!auth) return toast('This page is not connected to Firebase yet.');
+  if (auth.currentUser) { auth.signOut(); toast('Logged out'); return; }
+  $('loginp').hidden = !$('loginp').hidden; $('lerr').textContent = '';
+  if (!$('loginp').hidden) $('lemail').focus();
+});
+$('lcancel').addEventListener('click', () => { $('loginp').hidden = true; });
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const em = $('lemail').value.trim(), pw = $('lpass').value;
+  if (!em || !pw) { $('lerr').textContent = 'Enter your email and password.'; return; }
+  $('lok').disabled = true; $('lerr').textContent = '';
+  try { await auth.signInWithEmailAndPassword(em, pw); $('loginp').hidden = true; $('lpass').value = ''; }
+  catch (err) {
+    const c = err && err.code || '';
+    $('lerr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? 'Wrong email or password.'
+      : /too-many-requests/.test(c) ? 'Too many tries. Wait a few minutes and try again.'
+      : /network/.test(c) ? 'No internet connection.' : 'Could not log in (' + c + ').';
+  }
+  $('lok').disabled = false;
+});
+
+function init() {
+  const configured = !/PASTE/.test(firebaseConfig.apiKey + firebaseConfig.projectId);
+  if (!configured) { useLocal('Preview only: this page is not connected to Firebase yet, so nothing here is saved for others. Paste your Firebase settings at the top of index.html.'); canWrite = true; render(); return; }
+  if (!self.firebase) { canWrite = false; loaded = ALL_LOADED(); $('ro').hidden = false; $('ro').textContent = 'Could not load the fund. Check your internet connection and refresh the page.'; render(); return; }
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  auth = firebase.auth();
+  const C = { members: db.collection('members'), contribs: db.collection('contribs'), buys: db.collection('buys'), meta: db.collection('meta'), receipts: db.collection('receipts'), past: db.collection('past'), pastpays: db.collection('pastpays'), claims: db.collection('claims'), loans: db.collection('loans'), repays: db.collection('repays') };
+  store = {
+    get: (k, id) => C[k].doc(id).get().then(x => x.exists ? x.data() : null),
+    set: (k, id, d) => C[k].doc(id).set(d),
+    patch: (k, id, d) => C[k].doc(id).update(d),
+    del: (k, id) => C[k].doc(id).delete()
+  };
+  setRole(false);
+  auth.onAuthStateChanged(u => {
+    me = u ? u.uid : null;
+    showWho(u);
+    const t = !!u && (!TREASURER_UIDS.length || TREASURER_UIDS.includes(u.uid));
+    setRole(t);
+    if (u && !t) toast('This account is not a treasurer, so you can only view.');
+    showImport();
+  });
+  const timer = setTimeout(() => { if (!allLoaded()) { $('ro').hidden = false; $('ro').textContent = 'Still connecting. What you see may be out of date.'; } }, 10000);
+  const done = (k, s) => {
+    if (!s.metadata.fromCache && !loaded[k]) { loaded[k] = true; if (allLoaded()) { clearTimeout(timer); setRole(canWrite === true); } }
+  };
+  const fail = k => () => { clearTimeout(timer); loaded[k] = true; $('ro').hidden = false; $('ro').textContent = 'The fund could not be loaded. Check that the Firestore rules allow reading, then refresh.'; render(); };
+  for (const k of ['members', 'contribs', 'buys', 'past', 'pastpays', 'claims', 'loans', 'repays']) {
+    C[k].onSnapshot(s => {
+      S[k] = take(k, s.docs.map(d => [d.id, d.data()]));
+      done(k, s);
+      if (paying && !S.members.some(m => m.id === paying)) closePay();
+      if (editingM && !S.members.some(m => m.id === editingM)) closeEdit();
+      render(); showImport();
+    }, fail(k));
+  }
+  C.meta.doc('project').onSnapshot(s => { if (s.exists) setMeta(s.data() || {}); done('meta', s); render(); showImport(); }, fail('meta'));
+  C.meta.doc('gcash').onSnapshot(s => { setG(s.exists ? s.data() || {} : {}); render(); }, () => {});
+  render();
+}
+
+$('bdate').value = today(); $('rdate').value = today(); $('ppdate').value = today(); $('ndate').value = today(); $('kdate').value = today();
+render();
+const ro = new ResizeObserver(fitBig);
+ro.observe(document.querySelector('.hero'));
+showTab(location.hash.slice(1));
+init();
+}
+</script>
+</body>
+</html>
